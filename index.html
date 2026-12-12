@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portal PDPP COS DIS 2026 | Sistem Penilaian IPGKDA</title>
+    <title>Portal Pengurusan Siswa Guru | IPGKDA</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
@@ -13,15 +13,16 @@
 
     <style>
         :root {
-            --primary: #1e3a8a;
-            --primary-hover: #1e40af;
-            --secondary: #9f1239;
-            --bg-body: #f8fafc;
-            --bg-surface: #ffffff;
-            --bg-alt: #f1f5f9;
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
+            /* TEMA WARNA BAHARU: KUNING & BIRU */
+            --primary: #1e3a8a;        /* Biru Gelap untuk kontras teks utama */
+            --primary-hover: #172554;
+            --secondary: #eab308;      /* Kuning/Emas */
+            --bg-body: #fefce8;        /* Latar belakang kuning sangat cair */
+            --bg-surface: #ffffff;     /* Kad putih */
+            --bg-alt: #fef9c3;         /* Latar belakang kuning cair (jadual/input) */
+            --text-main: #0f172a;  
+            --text-muted: #64748b; 
+            --border: #fde047;         /* Garisan kuning */
             --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
         }
@@ -35,20 +36,21 @@
         .shell { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1.5rem; }
         .academic-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 1rem; box-shadow: var(--shadow-sm); }
 
-        .btn-primary { background: var(--primary); border: 1px solid var(--primary); cursor: pointer; transition: all 0.2s ease-in-out; color: white; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: var(--shadow-sm); }
-        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
-        .btn-primary:disabled { background: #94a3b8; border-color: #94a3b8; cursor: not-allowed; }
+        /* BUTANG UTAMA (KUNING) */
+        .btn-primary { background: #facc15; border: 1px solid #eab308; cursor: pointer; transition: all 0.2s ease-in-out; color: #1e3a8a; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: var(--shadow-sm); }
+        .btn-primary:hover { background: #eab308; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .btn-primary:disabled { background: #94a3b8; border-color: #94a3b8; color: #fff; cursor: not-allowed; }
         .btn-outline { background: transparent; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; }
-        .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: #f8fafc; }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--bg-alt); }
 
         .s-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 0.75rem; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border-left: 4px solid transparent; }
         .s-card:hover { background: var(--bg-alt); border-left-color: #94a3b8; }
-        .s-card.selected { background: #eff6ff; border-left-color: var(--primary); border-color: #bfdbfe; }
+        .s-card.selected { background: #fef08a; border-left-color: var(--primary); border-color: #fde047; }
         .s-card.done { border-left-color: #10b981; }
         .s-img { width: 40px; height: 50px; border-radius: 4px; object-fit: cover; background: #e2e8f0; flex-shrink: 0; border: 1px solid #cbd5e1; }
 
         input[type=number], input[type=text], input[type=password], textarea, select { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); outline: none; transition: all 0.2s; border-radius: 0.5rem; padding: 0.6rem 0.8rem; }
-        input:focus, textarea:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1); }
+        input:focus, textarea:focus, select:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2); }
 
         input.score-input.at-max { border-color: #f59e0b !important; background: #fffbeb; }
         input.score-input.invalid-flash { animation: flashWarn 0.4s ease; }
@@ -58,7 +60,7 @@
         #toast.show { transform: translateX(0); }
 
         .academic-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--bg-surface); }
-        .academic-table th { background: var(--bg-alt); padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); border-bottom: 2px solid var(--border); }
+        .academic-table th { background: #fef08a; padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 800; text-transform: uppercase; color: #854d0e; border-bottom: 2px solid #eab308; }
         .academic-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
 
         .dim-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; display: block; }
@@ -101,31 +103,31 @@
 <body oncontextmenu="return false;">
 
 <div id="toast">
-    <div class="academic-card px-5 py-4 flex items-center gap-3 text-sm font-bold shadow-lg" id="toastMsg" style="border-left: 4px solid var(--primary);"></div>
+    <div class="academic-card px-5 py-4 flex items-center gap-3 text-sm font-bold shadow-lg" id="toastMsg" style="border-left: 4px solid var(--secondary);"></div>
 </div>
 
 <!-- LOGIN -->
 <div class="shell" id="loginScreen">
-    <div class="academic-card w-full shadow-2xl p-8 sm:p-10 border-t-4" style="max-width:440px; border-top-color: var(--primary);">
+    <div class="academic-card w-full shadow-2xl p-8 sm:p-10 border-t-4" style="max-width:440px; border-top-color: var(--secondary);">
         <div class="text-center mb-6">
             <img src="https://lh3.googleusercontent.com/d/193WbeDf4HQnBBqOwc7JMAriBJFT7Fhdt" alt="Logo IPGKDA" class="h-20 mx-auto mb-4 object-contain">
-            <div class="text-[10px] font-extrabold tracking-widest text-blue-800 uppercase mb-1">IPG Kampus Darulaman</div>
-            <h1 class="font-serif-title text-2xl font-bold text-slate-800">Portal Pemarkahan</h1>
+            <div class="text-[10px] font-extrabold tracking-widest text-blue-900 uppercase mb-1">IPG KAMPUS DARULAMAN</div>
+            <h1 class="font-serif-title text-2xl font-bold text-slate-800">Portal Pengurusan Siswa Guru</h1>
             <p class="text-xs text-slate-500 font-medium mt-1">PDPP COS DIS 2026</p>
         </div>
 
         <div class="flex flex-col gap-4 mb-6">
             <div>
                 <label class="dim-label">Emel Rasmi / No. KP Pelajar</label>
-                <input type="text" id="idIn" placeholder="No. KP Pelajar" class="w-full font-mono-score text-center text-sm" onkeydown="if(event.key==='Enter')handleAuth()">
+                <input type="text" id="idIn" placeholder="No. KP Pelajar" class="w-full font-mono-score text-center text-sm bg-yellow-50" onkeydown="if(event.key==='Enter')handleAuth()">
             </div>
             <div id="pwField" style="display:none;">
                 <label class="dim-label">Kata Laluan</label>
-                <input type="password" id="pwIn" placeholder="Kata Laluan" class="w-full text-center text-sm" onkeydown="if(event.key==='Enter')handleAuth()">
+                <input type="password" id="pwIn" placeholder="Kata Laluan" class="w-full text-center text-sm bg-yellow-50" onkeydown="if(event.key==='Enter')handleAuth()">
             </div>
         </div>
 
-        <div class="flex gap-2 mb-4 bg-slate-100 p-1 rounded-lg">
+        <div class="flex gap-2 mb-4 bg-yellow-100 p-1 rounded-lg">
             <button class="flex-1 py-2 text-xs font-bold uppercase rounded-md bg-white text-blue-900 shadow-sm" onclick="setLoginMode('student')" id="btnTabS">Pelajar</button>
             <button class="flex-1 py-2 text-xs font-bold uppercase rounded-md text-slate-500" onclick="setLoginMode('lecturer')" id="btnTabL">Pensyarah</button>
         </div>
@@ -145,7 +147,7 @@
     <div class="p-6 max-w-5xl mx-auto w-full">
         <div class="academic-card p-6 mb-6 flex flex-col md:flex-row gap-6 items-start">
             <div class="w-full md:w-48 flex flex-col items-center shrink-0">
-                <div class="w-40 h-52 bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden relative mb-3">
+                <div class="w-40 h-52 bg-yellow-50 rounded-lg border-2 border-dashed border-yellow-300 flex items-center justify-center overflow-hidden relative mb-3">
                     <img id="sImg" class="w-full h-full object-cover hidden" alt="Gambar">
                     <div id="sPl" class="text-center text-slate-400">
                         <i class="fas fa-camera text-3xl mb-1"></i>
@@ -154,7 +156,7 @@
                 </div>
                 <input type="file" id="fIn" class="hidden" accept="image/*" onchange="pImg(this)">
                 <div class="flex gap-2 w-full">
-                    <button onclick="document.getElementById('fIn').click()" class="btn-outline flex-1 py-2 rounded text-[10px]">Pilih</button>
+                    <button onclick="document.getElementById('fIn').click()" class="btn-outline flex-1 py-2 rounded text-[10px] bg-white">Pilih</button>
                     <button id="uploadBtn" onclick="hUp()" class="btn-primary flex-1 py-2 rounded text-[10px]">Muat Naik</button>
                 </div>
             </div>
@@ -170,11 +172,11 @@
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-4 items-end">
-                    <div class="bg-slate-50 p-4 rounded-lg border">
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
                         <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">Kumpulan (1-15)</div>
                         <select id="selKumpulan" class="w-full text-sm font-bold bg-white border rounded-lg p-2"></select>
                     </div>
-                    <div class="bg-slate-50 p-4 rounded-lg border">
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
                         <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">No. Dalam Kumpulan (1-20)</div>
                         <select id="selNoKumpulan" class="w-full text-sm font-bold bg-white border rounded-lg p-2"></select>
                     </div>
@@ -195,22 +197,22 @@
 
 <!-- DASHBOARD PENSYARAH -->
 <div id="lecturerDash" style="display:none;" class="min-h-screen flex-col">
-    <div class="bg-blue-900 text-white px-8 py-4 flex items-center justify-between sticky top-0 z-50 shadow-md">
+    <div class="bg-blue-950 text-white px-8 py-4 flex items-center justify-between sticky top-0 z-50 shadow-md">
         <div class="flex items-center gap-4">
-            <div class="w-10 h-10 bg-blue-700/50 border border-blue-600 rounded-lg flex items-center justify-center text-lg">
+            <div class="w-10 h-10 bg-yellow-500/20 border border-yellow-500/50 rounded-lg flex items-center justify-center text-lg text-yellow-400">
                 <i class="fas fa-user-shield"></i>
             </div>
             <div>
-                <div class="text-[10px] font-bold tracking-widest text-blue-200 uppercase">Pensyarah PDPP COS DIS 2026</div>
+                <div class="text-[10px] font-bold tracking-widest text-yellow-400 uppercase">Pensyarah PDPP COS DIS 2026</div>
                 <div id="lecName" class="font-serif-title font-bold text-lg">--</div>
             </div>
         </div>
-        <button onclick="logout()" class="btn-outline border-blue-600 text-white hover:bg-blue-800 px-4 py-2 rounded-lg text-xs">
+        <button onclick="logout()" class="btn-outline border-blue-800 text-white hover:bg-blue-900 px-4 py-2 rounded-lg text-xs">
             <i class="fas fa-sign-out-alt me-1"></i> Keluar
         </button>
     </div>
 
-    <div class="bg-white border-b border-slate-200 px-8 pt-3">
+    <div class="bg-white border-b border-yellow-200 px-8 pt-3">
         <div class="flex gap-2 overflow-x-auto">
             <button class="nav-btn active" onclick="showLecTab('marking')"><i class="fas fa-calculator me-1"></i> Pemarkahan Induk</button>
             <button class="nav-btn" onclick="showLecTab('rubrik')"><i class="fas fa-clipboard-list me-1"></i> Panel Rubrik</button>
@@ -223,7 +225,7 @@
         </div>
         <style>
             .nav-btn { background:transparent; border:none; padding:10px 16px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap; }
-            .nav-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+            .nav-btn.active { color:var(--primary); border-bottom-color:var(--secondary); }
         </style>
     </div>
 
@@ -231,13 +233,13 @@
         <div class="academic-card p-4 sticky top-24 self-start max-h-[calc(100vh-120px)] flex flex-col">
             <div class="text-xs font-bold uppercase tracking-wider mb-3 flex justify-between items-center text-slate-700">
                 <span>Senarai Pelajar</span>
-                <span id="studentCount" class="font-mono-score bg-slate-100 text-blue-800 text-[10px] px-2 py-0.5 rounded border">0</span>
+                <span id="studentCount" class="font-mono-score bg-yellow-100 text-blue-900 text-[10px] px-2 py-0.5 rounded border border-yellow-300">0</span>
             </div>
             <div class="mb-3 space-y-2">
-                <select id="classFilter" onchange="filterStudents()" class="w-full text-xs font-bold bg-slate-50 border rounded">
+                <select id="classFilter" onchange="filterStudents()" class="w-full text-xs font-bold bg-yellow-50 border rounded">
                     <option value="">Semua Kelas</option>
                 </select>
-                <input type="text" id="searchStudent" placeholder="Cari nama atau KP..." class="w-full text-xs bg-slate-50 border rounded" onkeyup="filterStudents()">
+                <input type="text" id="searchStudent" placeholder="Cari nama atau KP..." class="w-full text-xs bg-yellow-50 border rounded" onkeyup="filterStudents()">
             </div>
             <div id="sList" class="scroll-thin flex-1 overflow-y-auto pr-1"></div>
         </div>
@@ -245,9 +247,9 @@
         <div class="min-w-0">
             <!-- TAB 1: PEMARKAHAN INDUK -->
             <div id="ltab-marking">
-                <div id="gradingEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-slate-50 min-h-[450px] flex items-center justify-center">
+                <div id="gradingEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
                     <div>
-                        <i class="fas fa-hand-pointer text-4xl text-slate-300 mb-3"></i>
+                        <i class="fas fa-hand-pointer text-4xl text-yellow-500 mb-3"></i>
                         <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Pemarkahan Induk PDPP COS DIS 2026 (100%)</h4>
                         <p class="text-xs text-slate-500 max-w-sm mx-auto">Sila pilih nama pelajar dari senarai di sebelah kiri untuk mengisi atau menyemak markah.</p>
                     </div>
@@ -256,7 +258,7 @@
                 <div id="gradingPanel" style="display:none;" class="fade-in">
                     <div class="academic-card p-5 mb-6 flex items-center justify-between gap-4">
                         <div class="flex items-center gap-4">
-                            <div class="w-12 h-12 bg-blue-50 text-blue-700 border rounded-full flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                            <div class="w-12 h-12 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded-full flex items-center justify-center flex-shrink-0 text-xl font-bold">
                                 <i class="fas fa-user"></i>
                             </div>
                             <div>
@@ -272,17 +274,17 @@
 
                     <div id="dynamicMarkingCards" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6"></div>
 
-                    <div class="academic-card p-6 bg-slate-900 text-white flex justify-between items-center mb-6">
+                    <div class="academic-card p-6 bg-blue-950 text-white flex justify-between items-center mb-6 border border-blue-900">
                         <div>
-                            <div class="text-xs text-slate-400 uppercase tracking-widest mb-1">Jumlah Pentaksiran Berterusan</div>
+                            <div class="text-xs text-blue-300 uppercase tracking-widest mb-1">Jumlah Pentaksiran Berterusan</div>
                             <div class="flex items-baseline gap-2">
-                                <span id="totalMark" class="font-mono-score text-5xl font-extrabold text-blue-400">0.0</span>
+                                <span id="totalMark" class="font-mono-score text-5xl font-extrabold text-yellow-400">0.0</span>
                                 <span class="text-lg text-slate-400 font-bold">/ 100</span>
                             </div>
                         </div>
-                        <div class="text-right border-l border-slate-700 pl-8">
-                            <div class="text-xs text-slate-400 uppercase tracking-widest mb-1">Gred Abjad (Skala 100%) <span id="pctDisp" class="font-mono-score text-[10px] bg-slate-800 px-2 py-0.5 rounded text-blue-300">0.0%</span></div>
-                            <div id="gradeDisp" class="font-serif-title text-6xl font-bold text-amber-400">F</div>
+                        <div class="text-right border-l border-blue-800 pl-8">
+                            <div class="text-xs text-blue-300 uppercase tracking-widest mb-1">Gred Abjad (Skala 100%) <span id="pctDisp" class="font-mono-score text-[10px] bg-blue-900 px-2 py-0.5 rounded text-yellow-300">0.0%</span></div>
+                            <div id="gradeDisp" class="font-serif-title text-6xl font-bold text-yellow-400">F</div>
                         </div>
                     </div>
 
@@ -294,7 +296,7 @@
 
             <!-- TAB 2: PANEL RUBRIK -->
             <div id="ltab-rubrik" style="display:none;">
-                <div id="rubrikEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-slate-50 min-h-[450px] flex items-center justify-center">
+                <div id="rubrikEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
                     <div class="text-slate-400">
                         <i class="fas fa-clipboard-list text-4xl mb-3"></i>
                         <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Borang Rubrik PDPP COS DIS 2026</h4>
@@ -315,7 +317,7 @@
 
             <!-- TAB: ANALISIS PENILAIAN RAKAN -->
             <div id="ltab-rakan" style="display:none;">
-                <div id="rakanEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-slate-50 min-h-[450px] flex items-center justify-center">
+                <div id="rakanEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
                     <div class="text-slate-400">
                         <i class="fas fa-users text-4xl mb-3"></i>
                         <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Analisis Penilaian Rakan</h4>
@@ -364,10 +366,10 @@
                     <div class="flex justify-between items-center mb-4 flex-wrap gap-3 border-b pb-3">
                         <h3 class="font-serif-title text-xl font-bold text-slate-800">Buku Rekod Pemarkahan PDPP COS DIS 2026</h3>
                         <div class="flex items-center gap-2">
-                            <select id="summaryClassFilter" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-slate-50 min-w-[150px]">
+                            <select id="summaryClassFilter" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-yellow-50 min-w-[150px]">
                                 <option value="">Semua Kelas</option>
                             </select>
-                            <select id="summarySortBy" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-slate-50">
+                            <select id="summarySortBy" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-yellow-50">
                                 <option value="nama_asc">Susun: Nama (A-Z)</option>
                                 <option value="kelas_asc">Susun: Kelas (A-Z)</option>
                                 <option value="mark_desc">Susun: Markah (Tinggi ke Rendah)</option>
@@ -376,7 +378,7 @@
                             <button onclick="refreshData()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
                         </div>
                     </div>
-                    <div class="flex items-center justify-between gap-2 flex-wrap mb-4 bg-slate-50 border rounded-lg p-3">
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
                         <div class="text-xs text-slate-600">
                             Paparan: <span id="summaryInfo" class="font-bold text-slate-800">--</span>
                         </div>
@@ -403,7 +405,7 @@
                             <p class="text-xs text-slate-500 mt-1">Statistik real-time dikira terus daripada markah terkumpul pelajar bagi program PDPP COS DIS 2026.</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <select id="laporanClassFilter" onchange="loadGradeSummary()" class="text-xs font-bold border rounded p-2 bg-slate-50 min-w-[150px]">
+                            <select id="laporanClassFilter" onchange="loadGradeSummary()" class="text-xs font-bold border rounded p-2 bg-yellow-50 min-w-[150px]">
                                 <option value="">Semua Kelas</option>
                             </select>
                             <button onclick="loadGradeSummary()" class="btn-outline px-3 py-2"><i class="fas fa-sync me-1"></i> Segar Semula</button>
@@ -478,24 +480,24 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-slate-50 p-4 rounded-lg border">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
                         <div>
                             <label class="dim-label">Sasaran Sisihan Piawai (SP)</label>
-                            <input type="number" id="simTargetSP" value="5.5" step="0.1" class="w-full text-xs font-bold text-center">
+                            <input type="number" id="simTargetSP" value="5.5" step="0.1" class="w-full text-xs font-bold text-center border-yellow-300">
                         </div>
                         <div>
                             <label class="dim-label">Had Maksimum Delta (m)</label>
-                            <input type="number" id="simMaxDelta" value="3.0" step="0.5" class="w-full text-xs font-bold text-center">
+                            <input type="number" id="simMaxDelta" value="3.0" step="0.5" class="w-full text-xs font-bold text-center border-yellow-300">
                         </div>
                         <div>
                             <label class="dim-label">Mod Penyesuaian Gred</label>
-                            <select id="simGradeMode" class="w-full text-xs font-bold bg-white">
+                            <select id="simGradeMode" class="w-full text-xs font-bold bg-white border-yellow-300">
                                 <option value="strict">Fasa 1: Gred Kekal Sahaja</option>
                                 <option value="flexible">Fasa 2: Benarkan Perubahan Gred (Bila Perlu)</option>
                             </select>
                         </div>
                         <div class="flex items-end">
-                            <button onclick="runSPSimulation()" class="btn-primary w-full py-2.5 text-xs rounded-lg bg-purple-800 border-purple-800">
+                            <button onclick="runSPSimulation()" class="btn-primary w-full py-2.5 text-xs rounded-lg bg-blue-900 border-blue-900 text-white">
                                 <i class="fas fa-play me-1"></i> Jalankan Simulasi SP
                             </button>
                         </div>
@@ -506,9 +508,9 @@
                             <div class="text-[10px] font-bold text-blue-800 uppercase">SP Asal</div>
                             <div id="simSPBefore" class="font-mono-score text-2xl font-bold text-blue-900">0.0</div>
                         </div>
-                        <div class="p-4 bg-purple-50 border border-purple-200 rounded-lg text-center">
-                            <div class="text-[10px] font-bold text-purple-800 uppercase">SP Hasil Simulasi</div>
-                            <div id="simSPAfter" class="font-mono-score text-2xl font-bold text-purple-900">0.0</div>
+                        <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-center">
+                            <div class="text-[10px] font-bold text-yellow-800 uppercase">SP Hasil Simulasi</div>
+                            <div id="simSPAfter" class="font-mono-score text-2xl font-bold text-yellow-900">0.0</div>
                         </div>
                         <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-center">
                             <div class="text-[10px] font-bold text-amber-800 uppercase">Perubahan Gred</div>
@@ -787,23 +789,23 @@ function renderDynamicGradingCards() {
     container.innerHTML = currentConfig.map((t) => {
         let tMax = t.hppList.reduce((sum, h) => sum + Number(h.max), 0);
         let inputs = t.hppList.map(hpp => `
-            <div class="mb-3 flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100">
+            <div class="mb-3 flex justify-between items-center bg-yellow-50/50 p-2 rounded border border-yellow-100">
                 <div>
                     <label class="dim-label mb-0 text-blue-800">${hpp.nama}</label>
                     <span class="text-[10px] text-slate-400">Maksimum HPP: ${hpp.max}m</span>
                 </div>
                 <input type="number" id="inp_${hpp.id}" min="0" max="${hpp.max}" step="any" inputmode="decimal"
-                    class="score-input w-20 font-mono-score text-center font-bold text-lg border-blue-200 text-blue-700 bg-white"
+                    class="score-input w-20 font-mono-score text-center font-bold text-lg border-yellow-300 text-blue-700 bg-white"
                     oninput="clampScore(this, ${hpp.max}); calc();"
                     onblur="clampScore(this, ${hpp.max}, true); calc();">
             </div>
         `).join('');
 
         return `
-            <div class="academic-card p-5 border-t-4" style="border-top-color: var(--primary);">
+            <div class="academic-card p-5 border-t-4" style="border-top-color: var(--secondary);">
                 <div class="text-xs font-bold uppercase mb-4 pb-2 border-b flex justify-between">
                     <span>${t.nama}</span>
-                    <span class="font-mono-score bg-slate-100 px-2 py-0.5 rounded border text-[10px]">${tMax}m</span>
+                    <span class="font-mono-score bg-yellow-100 px-2 py-0.5 rounded border border-yellow-300 text-[10px]">${tMax}m</span>
                 </div>
                 ${inputs}
             </div>
@@ -897,7 +899,7 @@ function renderRubrikUI() {
             <div class="space-y-5">
                 ${t.hppList.map(hpp => {
                     let subInputs = (hpp.subKriteria || []).map(sub => `
-                        <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded border border-slate-200">
+                        <div class="flex justify-between items-center bg-yellow-50 p-2.5 rounded border border-yellow-200">
                             <div>
                                 <div class="text-xs font-bold text-slate-800">${sub.nama}</div>
                                 <div class="text-[10px] text-slate-500">${sub.desc || ''}</div>
@@ -906,7 +908,7 @@ function renderRubrikUI() {
                                 <input type="number" id="r_sub_${sub.id}" data-hpp="${hpp.id}" data-max="${sub.max}"
                                     value=""
                                     max="${sub.max}" min="0" step="any" inputmode="decimal"
-                                    class="score-input w-16 text-center font-bold text-xs bg-white border-blue-300"
+                                    class="score-input w-16 text-center font-bold text-xs bg-white border-yellow-400"
                                     oninput="clampScore(this, ${sub.max}); calcRubrikHPP('${hpp.id}')"
                                     onblur="clampScore(this, ${sub.max}, true); calcRubrikHPP('${hpp.id}')">
                                 <span class="text-[10px] font-bold text-slate-400">/${sub.max}m</span>
@@ -918,7 +920,7 @@ function renderRubrikUI() {
                         <div class="p-3 bg-blue-50/40 rounded-lg border border-blue-100">
                             <div class="flex justify-between items-center mb-2">
                                 <div class="font-bold text-xs text-blue-900">${hpp.nama}</div>
-                                <div class="text-xs font-mono-score font-bold bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-800">
+                                <div class="text-xs font-mono-score font-bold bg-white px-2 py-0.5 rounded border border-yellow-200 text-blue-800">
                                     Jumlah HPP: <span id="r_hpp_total_${hpp.id}">${(Number((document.getElementById('inp_' + hpp.id) || {}).value) || 0).toFixed(1)}</span> / ${hpp.max}m
                                 </div>
                             </div>
@@ -1016,11 +1018,11 @@ function addTugasanBlock(existing) {
     const data = existing || { id: 't' + (idx + 1), nama: 'Tugasan Baharu', wajaran: 10, hppList: [{ id: 'hpp' + (idx + 1) + '_1 (10m)', kod: 'HP1', nama: 'Sub HPP', max: 10, subKriteria: [] }] };
 
     let div = document.createElement('div');
-    div.className = 'academic-card p-5 bg-slate-50 border-l-4 border-blue-500';
+    div.className = 'academic-card p-5 bg-yellow-50/50 border-l-4 border-yellow-500';
     div.innerHTML = `
         <div class="flex gap-2 mb-3 items-center">
-            <input type="text" class="tugasan-nama flex-1 font-bold text-sm bg-white border rounded p-2" value="${esc(data.nama)}" placeholder="Nama Tugasan">
-            <button onclick="this.closest('.academic-card').remove()" class="btn-outline text-red-600 border-red-200 px-2 py-1"><i class="fas fa-trash"></i></button>
+            <input type="text" class="tugasan-nama flex-1 font-bold text-sm bg-white border border-yellow-200 rounded p-2" value="${esc(data.nama)}" placeholder="Nama Tugasan">
+            <button onclick="this.closest('.academic-card').remove()" class="btn-outline text-red-600 border-red-200 px-2 py-1 bg-white"><i class="fas fa-trash"></i></button>
         </div>
         <div class="space-y-2 mb-3 hpp-list"></div>
         <button onclick="addHppRow(this)" class="btn-outline text-[10px] px-2 py-1 bg-blue-50 text-blue-700 border-blue-200"><i class="fas fa-plus me-1"></i> Tambah HPP</button>
@@ -1038,13 +1040,13 @@ function addHppRow(btn) {
 
 function addHppRowFromData(container, hpp) {
     const row = document.createElement('div');
-    row.className = 'hpp-row bg-white p-3 rounded border';
+    row.className = 'hpp-row bg-white p-3 rounded border border-yellow-200';
     row.innerHTML = `
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
-            <input type="text" class="hpp-id text-xs p-1.5 border rounded" value="${esc(hpp.id)}" placeholder="ID HPP (unik)">
-            <input type="text" class="hpp-kod text-xs p-1.5 border rounded" value="${esc(hpp.kod || '')}" placeholder="Kod">
-            <input type="text" class="hpp-nama text-xs p-1.5 border rounded" value="${esc(hpp.nama || '')}" placeholder="Nama HPP">
-            <input type="number" class="hpp-max text-xs p-1.5 border rounded" value="${hpp.max || 0}" placeholder="Max" min="0" step="any">
+            <input type="text" class="hpp-id text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.id)}" placeholder="ID HPP (unik)">
+            <input type="text" class="hpp-kod text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.kod || '')}" placeholder="Kod">
+            <input type="text" class="hpp-nama text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.nama || '')}" placeholder="Nama HPP">
+            <input type="number" class="hpp-max text-xs p-1.5 border border-yellow-200 rounded" value="${hpp.max || 0}" placeholder="Max" min="0" step="any">
         </div>
         <div class="flex justify-between items-center">
             <span class="text-[10px] text-slate-500">Sub-kriteria (untuk Panel Rubrik)</span>
@@ -1066,9 +1068,9 @@ function addSubKriteriaFromData(container, sub) {
     const row = document.createElement('div');
     row.className = 'sub-row flex gap-2 items-center';
     row.innerHTML = `
-        <input type="text" class="sub-id text-[10px] p-1 border rounded flex-1" value="${esc(sub.id)}" placeholder="ID sub">
-        <input type="text" class="sub-nama text-[10px] p-1 border rounded flex-[2]" value="${esc(sub.nama || '')}" placeholder="Nama sub">
-        <input type="number" class="sub-max text-[10px] p-1 border rounded w-16" value="${sub.max || 0}" placeholder="Max">
+        <input type="text" class="sub-id text-[10px] p-1 border border-yellow-200 rounded flex-1" value="${esc(sub.id)}" placeholder="ID sub">
+        <input type="text" class="sub-nama text-[10px] p-1 border border-yellow-200 rounded flex-[2]" value="${esc(sub.nama || '')}" placeholder="Nama sub">
+        <input type="number" class="sub-max text-[10px] p-1 border border-yellow-200 rounded w-16" value="${sub.max || 0}" placeholder="Max">
         <button onclick="this.closest('.sub-row').remove()" class="text-red-500 text-xs px-1">×</button>
     `;
     container.appendChild(row);
@@ -1156,16 +1158,16 @@ async function loadPeerAnalysis() {
                         <div class="text-[10px] font-bold text-blue-800 uppercase">Bilangan Penilai</div>
                         <div class="font-mono-score text-3xl font-bold text-blue-900">${o.count}</div>
                     </div>
-                    <div class="bg-emerald-50 p-4 rounded border border-emerald-200 text-center">
-                        <div class="text-[10px] font-bold text-emerald-800 uppercase">Purata Keseluruhan</div>
-                        <div class="font-mono-score text-3xl font-bold text-emerald-900">${o.avg} / 5</div>
+                    <div class="bg-yellow-50 p-4 rounded border border-yellow-200 text-center">
+                        <div class="text-[10px] font-bold text-yellow-800 uppercase">Purata Keseluruhan</div>
+                        <div class="font-mono-score text-3xl font-bold text-yellow-900">${o.avg} / 5</div>
                     </div>
                 </div>
                 <div class="mb-4">
                     <div class="text-xs font-bold text-slate-700 mb-2">Purata Mengikut Kriteria:</div>
                     <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
                         ${o.avgDims.map((v, i) => `
-                            <div class="bg-slate-50 border rounded p-2 text-center">
+                            <div class="bg-yellow-50/50 border border-yellow-200 rounded p-2 text-center">
                                 <div class="text-[10px] text-slate-500">${esc(o.questions[i].title)}</div>
                                 <div class="font-mono-score font-bold text-blue-800">${v}</div>
                             </div>
@@ -1428,15 +1430,15 @@ function renderPeerList() {
                 ${done ? '' : `
                     <div class="space-y-2 mt-3">
                         ${peerQuestions.map(q => `
-                            <div class="flex justify-between items-center bg-slate-50 p-2 rounded">
+                            <div class="flex justify-between items-center bg-yellow-50 p-2 rounded border border-yellow-200">
                                 <div class="text-xs flex-1"><span class="font-bold">${esc(q.title)}</span><br><span class="text-[10px] text-slate-500">${esc(q.label)}</span></div>
-                                <select id="peer_${m.No_KP}_${q.id}" class="text-xs border rounded p-1">
+                                <select id="peer_${m.No_KP}_${q.id}" class="text-xs border border-yellow-300 rounded p-1">
                                     <option value="">-</option>
                                     ${[1,2,3,4,5].map(n => `<option value="${n}">${n}</option>`).join('')}
                                 </select>
                             </div>
                         `).join('')}
-                        <textarea id="peer_note_${m.No_KP}" placeholder="Catatan (pilihan)" class="w-full text-xs p-2 border rounded" rows="2"></textarea>
+                        <textarea id="peer_note_${m.No_KP}" placeholder="Catatan (pilihan)" class="w-full text-xs p-2 border border-yellow-300 rounded" rows="2"></textarea>
                         <button onclick="submitPeer('${m.No_KP}')" class="btn-primary w-full py-2 text-xs rounded">Hantar Penilaian</button>
                     </div>
                 `}
