@@ -338,20 +338,21 @@
             </div>
 
             <!-- VERSI HTML: V1.1 (HP8 Kumpulan, 2026-12-15) -->
-            <!-- TAB: PENILAIAN KUMPULAN -> HP8 -->
+            <!-- TAB: MARKAH HP8 KUMPULAN (RUBRIK PENSYARAH) -->
             <div id="ltab-kumpulan" style="display:none;">
                 <div class="academic-card p-6">
                     <div class="flex justify-between items-center flex-wrap gap-3 border-b pb-3 mb-4">
                         <div>
-                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Penilaian Rakan Kumpulan &rarr; HP8</h3>
-                            <p class="text-xs text-slate-500 mt-1">Markah HP8 setiap kumpulan = purata penilaian rakan sekumpulan (skala 1-5) ditukar kepada peratus HP8. Semua ahli kumpulan dalam kelas yang sama menerima markah yang sama dan terus dimasukkan ke Pemarkahan Induk.</p>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Markah HP8 Kumpulan (Rubrik Pensyarah)</h3>
+                            <p class="text-xs text-slate-500 mt-1">Pensyarah memberi markah rubrik bagi setiap kumpulan. Markah yang disimpan dimasukkan terus ke HP8 semua ahli kumpulan dalam kelas tersebut. Penilaian rakan hanya rujukan dan tidak dikira.</p>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="loadGroupPeer()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
-                            <button id="btnSyncPeer" onclick="syncPeerHpp()" class="btn-primary px-4 py-1.5 rounded text-xs"><i class="fas fa-share-square me-1"></i> Sync HP8 ke Pemarkahan Induk</button>
+                        <div class="flex gap-2 items-center">
+                            <select id="hp8Kelas" onchange="renderHp8Chips()" class="text-xs border rounded p-1.5"></select>
+                            <button onclick="loadGroupHp8()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
                         </div>
                     </div>
-                    <div id="groupPeerBody" class="overflow-x-auto"></div>
+                    <div id="hp8Chips" class="flex flex-wrap gap-2 mb-4"></div>
+                    <div id="hp8Panel" class="text-center p-6 text-slate-400 text-xs">Sila pilih kumpulan.</div>
                 </div>
             </div>
 
@@ -1580,7 +1581,7 @@ function pImg(input) {
     reader.readAsDataURL(file);
 }
 
-/* --- PENILAIAN KUMPULAN -> HP8 --- */
+/* --- MARKAH HP8 KUMPULAN (RUBRIK PENSYARAH) --- */
 const APP_VERSI_HTML = 'V1.1 (HP8 Kumpulan, 2026-12-15)';   // tukar bila fail ini berubah
 console.info('Portal PDPP versi HTML: ' + APP_VERSI_HTML);
 const PEER_HPP_KOD = 'HP8';
@@ -1588,72 +1589,191 @@ function isPeerHpp(hpp) {
     return String(hpp.kod || '').trim().toUpperCase() === PEER_HPP_KOD;
 }
 
-async function loadGroupPeer() {
-    const body = document.getElementById('groupPeerBody');
-    body.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>';
+const HP8_RUBRIK_UI = [
+    { seksyen: 'A', nama: 'Perancangan dan organisasi', items: [
+        ['A1', 'Menyediakan perancangan program yang sistematik dan teratur', 2],
+        ['A2', 'Menyusun jadual aktiviti, perjalanan pertandingan dan masa dengan berkesan', 2],
+        ['A3', 'Mengurus peralatan, tempat dan kemudahan permainan tradisional dengan baik', 2],
+        ['A4', 'Menyelaras perjalanan program mengikut perancangan yang ditetapkan', 2] ] },
+    { seksyen: 'B', nama: 'Kepimpinan pasukan', items: [
+        ['B1', 'Memimpin dan memberikan arahan yang jelas kepada ahli', 2],
+        ['B2', 'Membimbing serta membantu ahli kumpulan melaksanakan tugasan', 2],
+        ['B3', 'Membuat keputusan yang tepat ketika menghadapi masalah penganjuran', 2],
+        ['B4', 'Mewujudkan kerjasama, komunikasi dan semangat berpasukan yang baik', 2] ] },
+    { seksyen: 'C', nama: 'Agihan tugas dan autonomi', items: [
+        ['C1', 'Mengagihkan tugas secara adil mengikut kebolehan dan kekuatan ahli', 2],
+        ['C2', 'Memastikan setiap ahli memahami peranan dan melaksanakan tugasan', 2],
+        ['C3', 'Menunjukkan inisiatif dan bekerja tanpa pemantauan berterusan', 2],
+        ['C4', 'Membantu ahli lain apabila diperlukan tanpa menunggu arahan', 1] ] },
+    { seksyen: 'D', nama: 'Tanggungjawab dan kebersihan', items: [
+        ['D1', 'Menjalankan tugas dengan penuh tanggungjawab', 2],
+        ['D2', 'Memastikan peralatan dan lokasi kerja bersih dan selamat', 1],
+        ['D3', 'Mewujudkan kemesraan, peserta gembira dan kolaboratif', 2],
+        ['D4', 'Menyelesaikan program, penyimpanan peralatan dan kebersihan kawasan', 2] ] }
+];
+
+let hp8Data = null;   // respons getGroupHp8
+let hp8Cur = null;    // kumpulan yang dipilih
+let hp8State = {};    // markah rubrik semasa: { A1: 2, ... }
+
+async function loadGroupHp8() {
+    const panel = document.getElementById('hp8Panel');
+    panel.innerHTML = '<div class="text-slate-400 text-xs"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>';
     try {
-        const r = await fetch(`${API}?action=getGroupPeerSummary&email=${encodeURIComponent(curLec)}`);
+        const r = await fetch(`${API}?action=getGroupHp8&email=${encodeURIComponent(curLec)}`);
         const o = await r.json();
         if (o.status !== 'success') throw new Error(o.message || 'Ralat pelayan');
-        renderGroupPeer(o);
-    } catch (e) {
-        body.innerHTML = `<div class="text-center p-6 text-rose-600 text-xs">Gagal memuat: ${esc(e.message || '')}</div>`;
-    }
-}
-
-function renderGroupPeer(o) {
-    const body = document.getElementById('groupPeerBody');
-    if (!o.groups || !o.groups.length) {
-        body.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs">Tiada kumpulan dalam senarai anda.</div>';
-        return;
-    }
-    const rows = o.groups.map((g, i) => {
-        const hasEval = g.evalCount > 0;
-        const status = !hasEval
-            ? '<span class="text-slate-400">Belum dinilai</span>'
-            : (g.synced ? '<span class="text-emerald-700 font-bold">Disinkron</span>'
-                        : '<span class="text-amber-700 font-bold">Perlu sync</span>');
-        const markCell = (hasEval && o.hppNama && g.mark !== null)
-            ? `${g.mark.toFixed(2)} / ${o.hppMax}` : '-';
-        return `
-<tr>
-<td class="text-center">${i + 1}</td>
-<td class="text-center">${esc(g.kelas)}</td>
-<td class="text-center font-bold">Kump. ${esc(g.kumpulan)}</td>
-<td class="text-left text-xs">${g.members.map(m => esc(m.nama)).join('<br>')}</td>
-<td class="text-center">${g.evalCount}</td>
-<td class="text-center font-mono-score">${hasEval ? g.avg.toFixed(2) + ' / 5' : '-'}</td>
-<td class="text-center font-mono-score">${hasEval ? g.pct.toFixed(1) + '%' : '-'}</td>
-<td class="text-center font-mono-score font-bold text-purple-800">${markCell}</td>
-<td class="text-center text-xs">${status}</td>
-</tr>`;
-    }).join('');
-
-    body.innerHTML = `
-<table class="academic-table">
-<thead><tr>
-<th class="text-center">Bil</th><th class="text-center">Kelas</th><th class="text-center">Kumpulan</th>
-<th class="text-left">Ahli</th><th class="text-center">Bil. Penilaian</th><th class="text-center">Purata (1-5)</th>
-<th class="text-center">Peratus</th><th class="text-center">Markah ${esc(o.hppNama || 'HP8')}</th><th class="text-center">Status</th>
-</tr></thead>
-<tbody>${rows}</tbody>
-</table>`;
-}
-
-async function syncPeerHpp() {
-    const btn = document.getElementById('btnSyncPeer');
-    btn.disabled = true;
-    try {
-        const o = await postAPI({ action: 'syncPeerHpp', email: curLec });
-        if (o.status === 'success') {
-            showToast(o.message);
-            await initLec(true);
-            loadGroupPeer();
+        hp8Data = o;
+        const sel = document.getElementById('hp8Kelas');
+        const prev = sel.value;
+        const kelasList = [...new Set(o.groups.map(g => g.kelas))];
+        sel.innerHTML = kelasList.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        if (prev && kelasList.includes(prev)) sel.value = prev;
+        renderHp8Chips();
+        if (hp8Cur) {
+            const still = o.groups.find(g => g.key === hp8Cur.key);
+            if (still) selectHp8Group(still.key); else { hp8Cur = null; panel.innerHTML = 'Sila pilih kumpulan.'; }
         } else {
-            showToast(o.message || 'Sync gagal.', 'warn');
+            panel.innerHTML = 'Sila pilih kumpulan.';
         }
     } catch (e) {
-        showToast('Ralat sambungan semasa sync.', 'warn');
+        panel.innerHTML = `<span class="text-rose-600 text-xs">Gagal memuat: ${esc(e.message || '')}</span>`;
+    }
+}
+
+function renderHp8Chips() {
+    const wrap = document.getElementById('hp8Chips');
+    if (!hp8Data) return;
+    const kelas = document.getElementById('hp8Kelas').value;
+    const list = hp8Data.groups.filter(g => g.kelas === kelas);
+    if (!list.length) {
+        wrap.innerHTML = '<span class="text-xs text-slate-400">Tiada kumpulan dalam senarai anda.</span>';
+        return;
+    }
+    wrap.innerHTML = list.map(g => {
+        const tag = g.saved ? `${g.saved.total}/${hp8Data.hppMax}` : 'Belum';
+        const active = (hp8Cur && hp8Cur.key === g.key) ? 'ring-2 ring-purple-600' : '';
+        return `<button onclick="selectHp8Group('${esc(g.key)}')" class="nav-btn ${active}">Kump. ${esc(g.kumpulan)} · ${tag}</button>`;
+    }).join('');
+}
+
+function selectHp8Group(key) {
+    hp8Cur = hp8Data.groups.find(g => g.key === key) || null;
+    if (!hp8Cur) return;
+    hp8State = Object.assign({}, hp8Cur.saved ? hp8Cur.saved.scores : {});
+    renderHp8Chips();
+    renderHp8Panel();
+}
+
+function renderHp8Panel() {
+    const panel = document.getElementById('hp8Panel');
+    const g = hp8Cur;
+    const peer = g.peer.evalCount > 0
+        ? `${g.peer.evalCount} penilaian · purata ${g.peer.avg.toFixed(2)}/5 (${g.peer.pct.toFixed(1)}%)`
+        : 'Belum ada penilaian rakan';
+    const members = g.members.map(m => esc(m.nama)).join(', ');
+    const savedInfo = g.saved
+        ? `Disimpan: ${g.saved.total}/${hp8Data.hppMax} · ${esc(g.saved.tarikh)}`
+        : 'Belum disimpan';
+
+    const sections = HP8_RUBRIK_UI.map(sec => `
+        <div class="academic-card p-3 mb-3 text-left">
+            <div class="flex justify-between font-bold text-sm mb-2 border-b pb-1">
+                <span>${sec.seksyen}. ${esc(sec.nama)}</span>
+                <span class="font-mono-score" id="hp8sec_${sec.seksyen}"></span>
+            </div>
+            ${sec.items.map(([id, teks, max]) => `
+                <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-100">
+                    <div class="text-xs flex-1"><span class="font-bold">${id}</span> ${esc(teks)}</div>
+                    <div class="flex gap-1">
+                        ${Array.from({ length: max + 1 }, (_, v) => {
+                            const on = hp8State[id] === v;
+                            return `<button type="button" onclick="setHp8Score('${id}', ${v})" data-id="${id}" data-v="${v}"
+                                class="hp8-btn px-2.5 py-1 rounded border text-xs font-bold ${on ? 'bg-purple-700 text-white' : 'bg-white'}">${v}</button>`;
+                        }).join('')}
+                    </div>
+                </div>`).join('')}
+        </div>`).join('');
+
+    panel.innerHTML = `
+        <div class="text-left">
+            <div class="flex justify-between flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="font-bold text-slate-800">Kumpulan ${esc(g.kumpulan)} · ${esc(g.kelas)}</div>
+                    <div class="text-xs text-slate-500">Ahli: ${members}</div>
+                    <div class="text-xs text-slate-500 mt-1">${savedInfo}</div>
+                </div>
+                <div class="text-xs bg-emerald-50 border border-emerald-200 rounded p-2">
+                    <b>Rujukan penilaian rakan</b> (tidak dikira): ${peer}
+                </div>
+            </div>
+            ${sections}
+            <div class="flex justify-between items-center bg-purple-50 p-3 rounded border border-purple-200">
+                <div>
+                    <span class="text-xs text-slate-500">Jumlah</span>
+                    <span id="hp8Total" class="font-mono-score font-bold text-xl text-purple-800">0</span>
+                    <span class="text-xs">/ ${hp8Data.hppMax}</span>
+                </div>
+                <button id="btnSaveHp8" onclick="saveGroupHp8Mark()" class="btn-primary px-4 py-2 rounded text-xs"><i class="fas fa-save me-1"></i> Simpan HP8 Kumpulan</button>
+            </div>
+        </div>`;
+    updateHp8Total();
+}
+
+function setHp8Score(id, v) {
+    hp8State[id] = v;
+    document.querySelectorAll(`.hp8-btn[data-id="${id}"]`).forEach(b => {
+        const on = Number(b.dataset.v) === v;
+        b.classList.toggle('bg-purple-700', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('bg-white', !on);
+    });
+    updateHp8Total();
+}
+
+function updateHp8Total() {
+    let total = 0;
+    HP8_RUBRIK_UI.forEach(sec => {
+        let s = 0, max = 0;
+        sec.items.forEach(([id, , m]) => {
+            max += m;
+            if (hp8State[id] !== undefined) s += hp8State[id];
+        });
+        const el = document.getElementById('hp8sec_' + sec.seksyen);
+        if (el) el.innerText = `${s} / ${max}`;
+        total += s;
+    });
+    const t = document.getElementById('hp8Total');
+    if (t) t.innerText = total;
+}
+
+async function saveGroupHp8Mark() {
+    if (!hp8Cur) return;
+    const all = HP8_RUBRIK_UI.flatMap(s => s.items);
+    const missing = all.filter(([id]) => hp8State[id] === undefined);
+    if (missing.length) return showToast(`Sila isi semua kriteria (${missing.length} lagi).`, 'warn');
+
+    const btn = document.getElementById('btnSaveHp8');
+    btn.disabled = true;
+    try {
+        const o = await postAPI({
+            action: 'saveGroupHp8',
+            email: curLec,
+            kelas: hp8Cur.kelas,
+            kumpulan: hp8Cur.kumpulan,
+            scores: hp8State
+        });
+        if (o.status === 'success') {
+            showToast(o.message);
+            const key = hp8Cur.key;
+            await initLec(true);
+            await loadGroupHp8();
+            selectHp8Group(key);
+        } else {
+            showToast(o.message || 'Simpan gagal.', 'warn');
+        }
+    } catch (e) {
+        showToast('Ralat sambungan semasa simpan.', 'warn');
     }
     btn.disabled = false;
 }
@@ -1667,7 +1787,7 @@ function showLecTab(tab) {
     if (tab === 'summary') loadSummary();
     if (tab === 'laporan') loadGradeSummary();
     if (tab === 'moderasi') loadModeration();
-    if (tab === 'kumpulan') loadGroupPeer();
+    if (tab === 'kumpulan') loadGroupHp8();
 }
 
 /* --- CETAK (SIMPLE) --- */
