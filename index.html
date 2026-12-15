@@ -217,6 +217,7 @@
             <button class="nav-btn active" onclick="showLecTab('marking')"><i class="fas fa-calculator me-1"></i> Pemarkahan Induk</button>
             <button class="nav-btn" onclick="showLecTab('rubrik')"><i class="fas fa-clipboard-list me-1"></i> Panel Rubrik</button>
             <button class="nav-btn text-emerald-800" onclick="showLecTab('rakan')"><i class="fas fa-users me-1"></i> Analisis Rakan</button>
+            <button class="nav-btn text-emerald-800 font-extrabold" onclick="showLecTab('kumpulan')"><i class="fas fa-users-cog me-1"></i> Penilaian Kumpulan (HP8)</button>
             <button id="navSetupBtn" class="nav-btn text-blue-800 font-extrabold" onclick="showLecTab('setup')"><i class="fas fa-sliders-h me-1"></i> ⚙️ Tetapan Kriteria HPP</button>
             <button class="nav-btn" onclick="showLecTab('summary')"><i class="fas fa-table me-1"></i> Rekod Prestasi</button>
             <button class="nav-btn" onclick="showLecTab('laporan')"><i class="fas fa-chart-pie me-1"></i> Analisis Gred</button>
@@ -333,6 +334,24 @@
                         <button onclick="loadPeerAnalysis()" class="btn-outline px-3 py-1.5 rounded"><i class="fas fa-sync me-1"></i> Segarkan</button>
                     </div>
                     <div id="rakanBody"></div>
+                </div>
+            </div>
+
+            <!-- VERSI HTML: V1.1 (HP8 Kumpulan, 2026-12-15) -->
+            <!-- TAB: PENILAIAN KUMPULAN -> HP8 -->
+            <div id="ltab-kumpulan" style="display:none;">
+                <div class="academic-card p-6">
+                    <div class="flex justify-between items-center flex-wrap gap-3 border-b pb-3 mb-4">
+                        <div>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Penilaian Rakan Kumpulan &rarr; HP8</h3>
+                            <p class="text-xs text-slate-500 mt-1">Markah HP8 setiap kumpulan = purata penilaian rakan sekumpulan (skala 1-5) ditukar kepada peratus HP8. Semua ahli kumpulan dalam kelas yang sama menerima markah yang sama dan terus dimasukkan ke Pemarkahan Induk.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="loadGroupPeer()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
+                            <button id="btnSyncPeer" onclick="syncPeerHpp()" class="btn-primary px-4 py-1.5 rounded text-xs"><i class="fas fa-share-square me-1"></i> Sync HP8 ke Pemarkahan Induk</button>
+                        </div>
+                    </div>
+                    <div id="groupPeerBody" class="overflow-x-auto"></div>
                 </div>
             </div>
 
@@ -788,18 +807,24 @@ function renderDynamicGradingCards() {
 
     container.innerHTML = currentConfig.map((t) => {
         let tMax = t.hppList.reduce((sum, h) => sum + Number(h.max), 0);
-        let inputs = t.hppList.map(hpp => `
+        let inputs = t.hppList.map(hpp => {
+            const peer = isPeerHpp(hpp);
+            const lockAttrs = peer
+                ? 'readonly tabindex="-1" title="Diisi automatik daripada penilaian rakan kumpulan"'
+                : `oninput="clampScore(this, ${hpp.max}); calc();" onblur="clampScore(this, ${hpp.max}, true); calc();"`;
+            return `
             <div class="mb-3 flex justify-between items-center bg-yellow-50/50 p-2 rounded border border-yellow-100">
                 <div>
                     <label class="dim-label mb-0 text-blue-800">${hpp.nama}</label>
                     <span class="text-[10px] text-slate-400">Maksimum HPP: ${hpp.max}m</span>
+                    ${peer ? '<div class="text-[10px] font-bold text-purple-700 mt-1"><i class="fas fa-users me-1"></i>Auto: Purata Penilaian Rakan Kumpulan</div>' : ''}
                 </div>
                 <input type="number" id="inp_${hpp.id}" min="0" max="${hpp.max}" step="any" inputmode="decimal"
-                    class="score-input w-20 font-mono-score text-center font-bold text-lg border-yellow-300 text-blue-700 bg-white"
-                    oninput="clampScore(this, ${hpp.max}); calc();"
-                    onblur="clampScore(this, ${hpp.max}, true); calc();">
+                    class="score-input w-20 font-mono-score text-center font-bold text-lg border-yellow-300 text-blue-700 bg-white ${peer ? 'opacity-80' : ''}"
+                    ${lockAttrs}>
             </div>
-        `).join('');
+        `;
+        }).join('');
 
         return `
             <div class="academic-card p-5 border-t-4" style="border-top-color: var(--secondary);">
@@ -972,6 +997,7 @@ async function saveRubrik() {
 
     currentConfig.forEach(t => {
         t.hppList.forEach(hpp => {
+            if (isPeerHpp(hpp)) return;   // HP8 diisi oleh penilaian rakan kumpulan
             const mainInp = document.getElementById(`inp_${hpp.id}`);
             let filled = false, hppSum = 0;
             (hpp.subKriteria || []).forEach(sub => {
@@ -1554,6 +1580,84 @@ function pImg(input) {
     reader.readAsDataURL(file);
 }
 
+/* --- PENILAIAN KUMPULAN -> HP8 --- */
+const APP_VERSI_HTML = 'V1.1 (HP8 Kumpulan, 2026-12-15)';   // tukar bila fail ini berubah
+console.info('Portal PDPP versi HTML: ' + APP_VERSI_HTML);
+const PEER_HPP_KOD = 'HP8';
+function isPeerHpp(hpp) {
+    return String(hpp.kod || '').trim().toUpperCase() === PEER_HPP_KOD;
+}
+
+async function loadGroupPeer() {
+    const body = document.getElementById('groupPeerBody');
+    body.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>';
+    try {
+        const r = await fetch(`${API}?action=getGroupPeerSummary&email=${encodeURIComponent(curLec)}`);
+        const o = await r.json();
+        if (o.status !== 'success') throw new Error(o.message || 'Ralat pelayan');
+        renderGroupPeer(o);
+    } catch (e) {
+        body.innerHTML = `<div class="text-center p-6 text-rose-600 text-xs">Gagal memuat: ${esc(e.message || '')}</div>`;
+    }
+}
+
+function renderGroupPeer(o) {
+    const body = document.getElementById('groupPeerBody');
+    if (!o.groups || !o.groups.length) {
+        body.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs">Tiada kumpulan dalam senarai anda.</div>';
+        return;
+    }
+    const rows = o.groups.map((g, i) => {
+        const hasEval = g.evalCount > 0;
+        const status = !hasEval
+            ? '<span class="text-slate-400">Belum dinilai</span>'
+            : (g.synced ? '<span class="text-emerald-700 font-bold">Disinkron</span>'
+                        : '<span class="text-amber-700 font-bold">Perlu sync</span>');
+        const markCell = (hasEval && o.hppNama && g.mark !== null)
+            ? `${g.mark.toFixed(2)} / ${o.hppMax}` : '-';
+        return `
+<tr>
+<td class="text-center">${i + 1}</td>
+<td class="text-center">${esc(g.kelas)}</td>
+<td class="text-center font-bold">Kump. ${esc(g.kumpulan)}</td>
+<td class="text-left text-xs">${g.members.map(m => esc(m.nama)).join('<br>')}</td>
+<td class="text-center">${g.evalCount}</td>
+<td class="text-center font-mono-score">${hasEval ? g.avg.toFixed(2) + ' / 5' : '-'}</td>
+<td class="text-center font-mono-score">${hasEval ? g.pct.toFixed(1) + '%' : '-'}</td>
+<td class="text-center font-mono-score font-bold text-purple-800">${markCell}</td>
+<td class="text-center text-xs">${status}</td>
+</tr>`;
+    }).join('');
+
+    body.innerHTML = `
+<table class="academic-table">
+<thead><tr>
+<th class="text-center">Bil</th><th class="text-center">Kelas</th><th class="text-center">Kumpulan</th>
+<th class="text-left">Ahli</th><th class="text-center">Bil. Penilaian</th><th class="text-center">Purata (1-5)</th>
+<th class="text-center">Peratus</th><th class="text-center">Markah ${esc(o.hppNama || 'HP8')}</th><th class="text-center">Status</th>
+</tr></thead>
+<tbody>${rows}</tbody>
+</table>`;
+}
+
+async function syncPeerHpp() {
+    const btn = document.getElementById('btnSyncPeer');
+    btn.disabled = true;
+    try {
+        const o = await postAPI({ action: 'syncPeerHpp', email: curLec });
+        if (o.status === 'success') {
+            showToast(o.message);
+            await initLec(true);
+            loadGroupPeer();
+        } else {
+            showToast(o.message || 'Sync gagal.', 'warn');
+        }
+    } catch (e) {
+        showToast('Ralat sambungan semasa sync.', 'warn');
+    }
+    btn.disabled = false;
+}
+
 /* --- SWITCH TABS --- */
 function showLecTab(tab) {
     document.querySelectorAll('[id^="ltab-"]').forEach(el => el.style.display = 'none');
@@ -1563,6 +1667,7 @@ function showLecTab(tab) {
     if (tab === 'summary') loadSummary();
     if (tab === 'laporan') loadGradeSummary();
     if (tab === 'moderasi') loadModeration();
+    if (tab === 'kumpulan') loadGroupPeer();
 }
 
 /* --- CETAK (SIMPLE) --- */
