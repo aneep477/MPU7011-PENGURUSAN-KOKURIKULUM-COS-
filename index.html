@@ -1,5 +1,1632 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Pengurusan Siswa Guru | IPGKDA</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* TEMA WARNA BAHARU: KUNING & BIRU */
+            --primary: #1e3a8a;        /* Biru Gelap untuk kontras teks utama */
+            --primary-hover: #172554;
+            --secondary: #eab308;      /* Kuning/Emas */
+            --bg-body: #fefce8;        /* Latar belakang kuning sangat cair */
+            --bg-surface: #ffffff;     /* Kad putih */
+            --bg-alt: #fef9c3;         /* Latar belakang kuning cair (jadual/input) */
+            --text-main: #0f172a;  
+            --text-muted: #64748b; 
+            --border: #fde047;         /* Garisan kuning */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        body { user-select: none; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-body); min-height: 100vh; color: var(--text-main); }
+        .font-serif-title { font-family: 'Lora', serif; }
+        .font-mono-score { font-family: 'Space Mono', monospace; }
+        .shell { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 1.5rem; }
+        .academic-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 1rem; box-shadow: var(--shadow-sm); }
+
+        /* BUTANG UTAMA (KUNING) */
+        .btn-primary { background: #facc15; border: 1px solid #eab308; cursor: pointer; transition: all 0.2s ease-in-out; color: #1e3a8a; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: var(--shadow-sm); }
+        .btn-primary:hover { background: #eab308; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .btn-primary:disabled { background: #94a3b8; border-color: #94a3b8; color: #fff; cursor: not-allowed; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); cursor: pointer; transition: all 0.2s; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px; }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--bg-alt); }
+
+        .s-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 0.75rem; margin-bottom: 8px; cursor: pointer; transition: all 0.2s; border-left: 4px solid transparent; }
+        .s-card:hover { background: var(--bg-alt); border-left-color: #94a3b8; }
+        .s-card.selected { background: #fef08a; border-left-color: var(--primary); border-color: #fde047; }
+        .s-card.done { border-left-color: #10b981; }
+        .s-img { width: 40px; height: 50px; border-radius: 4px; object-fit: cover; background: #e2e8f0; flex-shrink: 0; border: 1px solid #cbd5e1; }
+
+        input[type=number], input[type=text], input[type=password], textarea, select { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); outline: none; transition: all 0.2s; border-radius: 0.5rem; padding: 0.6rem 0.8rem; }
+        input:focus, textarea:focus, select:focus { border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2); }
+
+        input.score-input.at-max { border-color: #f59e0b !important; background: #fffbeb; }
+        input.score-input.invalid-flash { animation: flashWarn 0.4s ease; }
+        @keyframes flashWarn { 0% { background: #fee2e2; } 100% { background: var(--bg-surface); } }
+
+        #toast { position: fixed; top: 24px; right: 24px; z-index: 9999; transform: translateX(120%); transition: transform 0.3s ease; }
+        #toast.show { transform: translateX(0); }
+
+        .academic-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--bg-surface); }
+        .academic-table th { background: #fef08a; padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 800; text-transform: uppercase; color: #854d0e; border-bottom: 2px solid #eab308; }
+        .academic-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+
+        .dim-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px; display: block; }
+        .fade-in { animation: fadeIn 0.3s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        #printArea { display: none; }
+        @page { size: A4 portrait; margin: 12mm; }
+        @media print {
+            body { background: #fff !important; min-height: 0 !important; }
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { display: block !important; }
+            .p-page { page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; }
+            .p-page:last-child { page-break-after: auto; break-after: auto; }
+            .p-table tr { page-break-inside: avoid; break-inside: avoid; }
+            .p-table thead { display: table-header-group; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        #printArea { font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #000; }
+        .p-head { display: flex; align-items: center; gap: 14px; border-bottom: 2.5px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 14px; }
+        .p-head img { height: 72px; width: auto; object-fit: contain; }
+        .p-head .t1 { font-size: 15px; font-weight: 800; letter-spacing: .03em; }
+        .p-head .t2 { font-size: 11px; font-weight: 700; color: #1e3a8a; margin-top: 2px; }
+        .p-head .t3 { font-size: 10px; color: #475569; margin-top: 2px; }
+        .p-info { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 14px; }
+        .p-info td { border: 1px solid #94a3b8; padding: 5px 8px; }
+        .p-info td.k { background: #f1f5f9; font-weight: 700; width: 18%; text-transform: uppercase; font-size: 9.5px; }
+        .p-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        .p-table th, .p-table td { border: 1px solid #94a3b8; padding: 5px 8px; }
+        .p-table th { background: #1e3a8a; color: #fff; font-size: 9.5px; text-transform: uppercase; }
+        .p-table td.c, .p-table th.c { text-align: center; }
+        .p-table tr.sub td { background: #f1f5f9; font-weight: 700; }
+        .p-table tr.tot td { background: #e2e8f0; font-weight: 800; font-size: 12.5px; }
+        .p-sign { display: flex; justify-content: space-between; gap: 40px; margin-top: 46px; font-size: 10.5px; }
+        .p-sign > div { flex: 1; }
+        .p-sign .ln { border-top: 1px solid #000; margin-top: 48px; padding-top: 4px; }
+        .p-foot { margin-top: 16px; font-size: 8.5px; color: #64748b; text-align: right; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+<div id="toast">
+    <div class="academic-card px-5 py-4 flex items-center gap-3 text-sm font-bold shadow-lg" id="toastMsg" style="border-left: 4px solid var(--secondary);"></div>
+</div>
+
+<!-- LOGIN -->
+<div class="shell" id="loginScreen">
+    <div class="academic-card w-full shadow-2xl p-8 sm:p-10 border-t-4" style="max-width:440px; border-top-color: var(--secondary);">
+        <div class="text-center mb-6">
+            <img src="https://lh3.googleusercontent.com/d/193WbeDf4HQnBBqOwc7JMAriBJFT7Fhdt" alt="Logo IPGKDA" class="h-20 mx-auto mb-4 object-contain">
+            <div class="text-[10px] font-extrabold tracking-widest text-blue-900 uppercase mb-1">IPG KAMPUS DARULAMAN</div>
+            <h1 class="font-serif-title text-2xl font-bold text-slate-800">Portal Pengurusan Siswa Guru</h1>
+            <p class="text-xs text-slate-500 font-medium mt-1">PDPP COS DIS 2026</p>
+        </div>
+
+        <div class="flex flex-col gap-4 mb-6">
+            <div>
+                <label class="dim-label">Emel Rasmi / No. KP Pelajar</label>
+                <input type="text" id="idIn" placeholder="No. KP Pelajar" class="w-full font-mono-score text-center text-sm bg-yellow-50" onkeydown="if(event.key==='Enter')handleAuth()">
+            </div>
+            <div id="pwField" style="display:none;">
+                <label class="dim-label">Kata Laluan</label>
+                <input type="password" id="pwIn" placeholder="Kata Laluan" class="w-full text-center text-sm bg-yellow-50" onkeydown="if(event.key==='Enter')handleAuth()">
+            </div>
+        </div>
+
+        <div class="flex gap-2 mb-4 bg-yellow-100 p-1 rounded-lg">
+            <button class="flex-1 py-2 text-xs font-bold uppercase rounded-md bg-white text-blue-900 shadow-sm" onclick="setLoginMode('student')" id="btnTabS">Pelajar</button>
+            <button class="flex-1 py-2 text-xs font-bold uppercase rounded-md text-slate-500" onclick="setLoginMode('lecturer')" id="btnTabL">Pensyarah</button>
+        </div>
+
+        <button onclick="handleAuth()" id="loginBtn" class="btn-primary w-full rounded-lg p-3 text-xs mb-3">
+            <i class="fas fa-sign-in-alt me-2"></i> Log Masuk Sistem
+        </button>
+    </div>
+</div>
+
+<!-- DASHBOARD PELAJAR -->
+<div id="studentDash" style="display:none;" class="min-h-screen flex-col bg-slate-50">
+    <div class="bg-white border-b px-6 py-4 flex justify-between items-center sticky top-0 z-50">
+        <h2 class="font-serif-title font-bold text-lg text-slate-800">Ruang Pelajar</h2>
+        <button onclick="logout()" class="btn-outline px-3 py-1.5 rounded-lg">Log Keluar</button>
+    </div>
+    <div class="p-6 max-w-5xl mx-auto w-full">
+        <div class="academic-card p-6 mb-6 flex flex-col md:flex-row gap-6 items-start">
+            <div class="w-full md:w-48 flex flex-col items-center shrink-0">
+                <div class="w-40 h-52 bg-yellow-50 rounded-lg border-2 border-dashed border-yellow-300 flex items-center justify-center overflow-hidden relative mb-3">
+                    <img id="sImg" class="w-full h-full object-cover hidden" alt="Gambar">
+                    <div id="sPl" class="text-center text-slate-400">
+                        <i class="fas fa-camera text-3xl mb-1"></i>
+                        <div class="text-[10px] font-bold uppercase">Tiada Gambar</div>
+                    </div>
+                </div>
+                <input type="file" id="fIn" class="hidden" accept="image/*" onchange="pImg(this)">
+                <div class="flex gap-2 w-full">
+                    <button onclick="document.getElementById('fIn').click()" class="btn-outline flex-1 py-2 rounded text-[10px] bg-white">Pilih</button>
+                    <button id="uploadBtn" onclick="hUp()" class="btn-primary flex-1 py-2 rounded text-[10px]">Muat Naik</button>
+                </div>
+            </div>
+            <div class="flex-1 w-full">
+                <div class="flex items-center gap-4 mb-4 border-b pb-4">
+                    <div>
+                        <h3 id="sN" class="font-bold text-xl text-slate-800">--</h3>
+                        <p id="sK" class="text-xs text-slate-500 font-mono-score">--</p>
+                    </div>
+                    <div class="ml-auto text-right">
+                        <div class="text-[10px] font-bold text-slate-400 uppercase">Kelas</div>
+                        <div id="sC" class="font-bold text-blue-900">--</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 items-end">
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">Kumpulan (1-15)</div>
+                        <select id="selKumpulan" class="w-full text-sm font-bold bg-white border rounded-lg p-2"></select>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <div class="text-[10px] font-bold text-slate-400 uppercase mb-2">No. Dalam Kumpulan (1-20)</div>
+                        <select id="selNoKumpulan" class="w-full text-sm font-bold bg-white border rounded-lg p-2"></select>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button onclick="saveKumpulan()" id="btnSaveKumpulan" class="btn-primary px-4 py-2 rounded-lg text-xs"><i class="fas fa-save me-1"></i> Simpan Kumpulan</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="academic-card p-6">
+            <h3 class="font-bold text-lg text-slate-800 mb-2 border-b pb-2">Penilaian Rakan Sekumpulan (HP8)</h3>
+            <p class="text-xs text-slate-500 mb-6">Berikan markah 1 (Sangat Lemah) hingga 5 (Sangat Cemerlang) berdasarkan kriteria rubrik.</p>
+            <div id="peerListContainer"></div>
+        </div>
+    </div>
+</div>
+
+<!-- DASHBOARD PENSYARAH -->
+<div id="lecturerDash" style="display:none;" class="min-h-screen flex-col">
+    <div class="bg-blue-950 text-white px-8 py-4 flex items-center justify-between sticky top-0 z-50 shadow-md">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-yellow-500/20 border border-yellow-500/50 rounded-lg flex items-center justify-center text-lg text-yellow-400">
+                <i class="fas fa-user-shield"></i>
+            </div>
+            <div>
+                <div class="text-[10px] font-bold tracking-widest text-yellow-400 uppercase">Pensyarah PDPP COS DIS 2026</div>
+                <div id="lecName" class="font-serif-title font-bold text-lg">--</div>
+            </div>
+        </div>
+        <button onclick="logout()" class="btn-outline border-blue-800 text-white hover:bg-blue-900 px-4 py-2 rounded-lg text-xs">
+            <i class="fas fa-sign-out-alt me-1"></i> Keluar
+        </button>
+    </div>
+
+    <div class="bg-white border-b border-yellow-200 px-8 pt-3">
+        <div class="flex gap-2 overflow-x-auto">
+            <button class="nav-btn active" onclick="showLecTab('marking')"><i class="fas fa-calculator me-1"></i> Pemarkahan Induk</button>
+            <button class="nav-btn" onclick="showLecTab('rubrik')"><i class="fas fa-clipboard-list me-1"></i> Panel Rubrik</button>
+            <button class="nav-btn text-emerald-800" onclick="showLecTab('rakan')"><i class="fas fa-users me-1"></i> Analisis Rakan</button>
+            <button class="nav-btn text-emerald-800 font-extrabold" onclick="showLecTab('kumpulan')"><i class="fas fa-users-cog me-1"></i> Penilaian Kumpulan (HP8)</button>
+            <button id="navSetupBtn" class="nav-btn text-blue-800 font-extrabold" onclick="showLecTab('setup')"><i class="fas fa-sliders-h me-1"></i> ⚙️ Tetapan Kriteria HPP</button>
+            <button class="nav-btn" onclick="showLecTab('summary')"><i class="fas fa-table me-1"></i> Rekod Prestasi</button>
+            <button class="nav-btn" onclick="showLecTab('laporan')"><i class="fas fa-chart-pie me-1"></i> Analisis Gred</button>
+            <button class="nav-btn text-amber-800" onclick="showLecTab('moderasi')"><i class="fas fa-balance-scale me-1"></i> Moderasi LAM-PT-04-02</button>
+            <button class="nav-btn text-purple-800" onclick="showLecTab('simulasi')"><i class="fas fa-flask me-1"></i> Simulasi SP</button>
+        </div>
+        <style>
+            .nav-btn { background:transparent; border:none; padding:10px 16px; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap; }
+            .nav-btn.active { color:var(--primary); border-bottom-color:var(--secondary); }
+        </style>
+    </div>
+
+    <div class="p-8 grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 flex-1">
+        <div class="academic-card p-4 sticky top-24 self-start max-h-[calc(100vh-120px)] flex flex-col">
+            <div class="text-xs font-bold uppercase tracking-wider mb-3 flex justify-between items-center text-slate-700">
+                <span>Senarai Pelajar</span>
+                <span id="studentCount" class="font-mono-score bg-yellow-100 text-blue-900 text-[10px] px-2 py-0.5 rounded border border-yellow-300">0</span>
+            </div>
+            <div class="mb-3 space-y-2">
+                <select id="classFilter" onchange="filterStudents()" class="w-full text-xs font-bold bg-yellow-50 border rounded">
+                    <option value="">Semua Kelas</option>
+                </select>
+                <input type="text" id="searchStudent" placeholder="Cari nama atau KP..." class="w-full text-xs bg-yellow-50 border rounded" onkeyup="filterStudents()">
+            </div>
+            <div id="sList" class="scroll-thin flex-1 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="min-w-0">
+            <!-- TAB 1: PEMARKAHAN INDUK -->
+            <div id="ltab-marking">
+                <div id="gradingEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
+                    <div>
+                        <i class="fas fa-hand-pointer text-4xl text-yellow-500 mb-3"></i>
+                        <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Pemarkahan Induk PDPP COS DIS 2026 (100%)</h4>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">Sila pilih nama pelajar dari senarai di sebelah kiri untuk mengisi atau menyemak markah.</p>
+                    </div>
+                </div>
+
+                <div id="gradingPanel" style="display:none;" class="fade-in">
+                    <div class="academic-card p-5 mb-6 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-yellow-100 text-yellow-700 border border-yellow-300 rounded-full flex items-center justify-center flex-shrink-0 text-xl font-bold">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Calon PDPP COS DIS 2026</div>
+                                <div id="ln" class="font-serif-title text-xl font-bold text-slate-800">--</div>
+                                <div id="lk" class="font-mono-score text-xs text-slate-500 mt-1">--</div>
+                            </div>
+                        </div>
+                        <button onclick="printIndividualReport()" class="btn-outline text-xs px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 border-indigo-200">
+                            <i class="fas fa-file-pdf me-1"></i> Cetak Dossier
+                        </button>
+                    </div>
+
+                    <div id="dynamicMarkingCards" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6"></div>
+
+                    <div class="academic-card p-6 bg-blue-950 text-white flex justify-between items-center mb-6 border border-blue-900">
+                        <div>
+                            <div class="text-xs text-blue-300 uppercase tracking-widest mb-1">Jumlah Pentaksiran Berterusan</div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="totalMark" class="font-mono-score text-5xl font-extrabold text-yellow-400">0.0</span>
+                                <span class="text-lg text-slate-400 font-bold">/ 100</span>
+                            </div>
+                        </div>
+                        <div class="text-right border-l border-blue-800 pl-8">
+                            <div class="text-xs text-blue-300 uppercase tracking-widest mb-1">Gred Abjad (Skala 100%) <span id="pctDisp" class="font-mono-score text-[10px] bg-blue-900 px-2 py-0.5 rounded text-yellow-300">0.0%</span></div>
+                            <div id="gradeDisp" class="font-serif-title text-6xl font-bold text-yellow-400">F</div>
+                        </div>
+                    </div>
+
+                    <button onclick="saveManual()" id="btnSaveManual" class="btn-primary w-full py-3.5 rounded-lg text-xs">
+                        <i class="fas fa-save me-2"></i> Simpan Pemarkahan PDPP COS DIS 2026
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: PANEL RUBRIK -->
+            <div id="ltab-rubrik" style="display:none;">
+                <div id="rubrikEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
+                    <div class="text-slate-400">
+                        <i class="fas fa-clipboard-list text-4xl mb-3"></i>
+                        <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Borang Rubrik PDPP COS DIS 2026</h4>
+                        <p class="text-xs">Sila pilih pelajar dari senarai di sebelah kiri untuk mengisi atau mengesahkan rubrik.</p>
+                    </div>
+                </div>
+
+                <div id="rubrikPanel" style="display:none;" class="academic-card p-6 fade-in">
+                    <h2 class="font-serif-title text-xl font-bold text-slate-800 mb-4 border-b pb-3">
+                        Instrumen Rubrik: <span id="r_nama" class="text-blue-700">--</span>
+                    </h2>
+                    <div id="rubrikContainer" class="space-y-6"></div>
+                    <button onclick="saveRubrik()" id="btnSaveRubrik" class="btn-primary w-full py-3.5 rounded-lg text-xs mt-6">
+                        <i class="fas fa-check-circle me-2"></i> Sahkan &amp; Simpan Rubrik (Autokira ke Pemarkahan Induk)
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB: ANALISIS PENILAIAN RAKAN -->
+            <div id="ltab-rakan" style="display:none;">
+                <div id="rakanEmpty" class="academic-card p-12 text-center border-dashed border-2 bg-yellow-50/50 min-h-[450px] flex items-center justify-center">
+                    <div class="text-slate-400">
+                        <i class="fas fa-users text-4xl mb-3"></i>
+                        <h4 class="font-serif-title text-xl font-bold text-slate-700 mb-1">Analisis Penilaian Rakan</h4>
+                        <p class="text-xs">Sila pilih pelajar dari senarai di sebelah kiri untuk melihat markah yang diberikan oleh rakan sekumpulan.</p>
+                    </div>
+                </div>
+
+                <div id="rakanPanel" style="display:none;" class="academic-card p-6 fade-in">
+                    <div class="flex justify-between items-center mb-4 border-b pb-3 gap-3 flex-wrap">
+                        <h2 class="font-serif-title text-xl font-bold text-slate-800">
+                            Analisis Penilaian Rakan: <span id="rakanNama" class="text-blue-700">--</span>
+                        </h2>
+                        <button onclick="loadPeerAnalysis()" class="btn-outline px-3 py-1.5 rounded"><i class="fas fa-sync me-1"></i> Segarkan</button>
+                    </div>
+                    <div id="rakanBody"></div>
+                </div>
+            </div>
+
+            <!-- VERSI HTML: V1.1 (HP8 Kumpulan, 2026-12-15) -->
+            <!-- TAB: MARKAH HP8 KUMPULAN (RUBRIK PENSYARAH) -->
+            <div id="ltab-kumpulan" style="display:none;">
+                <div class="academic-card p-6">
+                    <div class="flex justify-between items-center flex-wrap gap-3 border-b pb-3 mb-4">
+                        <div>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Markah HP8 Kumpulan (Rubrik Pensyarah)</h3>
+                            <p class="text-xs text-slate-500 mt-1">Pensyarah memberi markah rubrik bagi setiap kumpulan. Markah yang disimpan dimasukkan terus ke HP8 semua ahli kumpulan dalam kelas tersebut. Penilaian rakan hanya rujukan dan tidak dikira.</p>
+                        </div>
+                        <div class="flex gap-2 items-center">
+                            <select id="hp8Kelas" onchange="renderHp8Chips()" class="text-xs border rounded p-1.5"></select>
+                            <button onclick="loadGroupHp8()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
+                        </div>
+                    </div>
+                    <div id="hp8Chips" class="flex flex-wrap gap-2 mb-4"></div>
+                    <div id="hp8Panel" class="text-center p-6 text-slate-400 text-xs">Sila pilih kumpulan.</div>
+                </div>
+            </div>
+
+            <!-- TAB 3: TETAPAN KRITERIA HPP -->
+            <div id="ltab-setup" style="display:none;">
+                <div class="academic-card p-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-3">
+                        <div>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">⚙️ Tetapan Kriteria HPP &amp; Sub-Kriteria PDPP COS DIS 2026</h3>
+                            <p class="text-xs text-slate-500 mt-1">Tentukan Tugasan, HPP/HPK, dan Sub-Kriteria (contoh: Pendahuluan 5%, Penutup 5% → HPP2 = 10%). Sistem akan menjana semula Header pada Google Sheet secara automatik.</p>
+                        </div>
+                        <button onclick="addTugasanBlock()" class="btn-outline px-3 py-1.5 bg-blue-50 text-blue-700 border-blue-200">
+                            <i class="fas fa-plus me-1"></i> Tambah Tugasan Baharu
+                        </button>
+                    </div>
+
+                    <div id="configEditorContainer" class="space-y-6"></div>
+
+                    <div class="mt-6 pt-4 border-t flex justify-end gap-3">
+                        <button onclick="loadConfigUI()" class="btn-outline px-4 py-2">Batal / Reset</button>
+                        <button onclick="saveConfigToServer()" id="btnSaveConfig" class="btn-primary px-6 py-2 rounded-lg text-xs">
+                            <i class="fas fa-cog me-2"></i> Simpan &amp; Jana Header Google Sheet
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: REKOD PRESTASI -->
+            <div id="ltab-summary" style="display:none;">
+                <div class="academic-card p-6">
+                    <div class="flex justify-between items-center mb-4 flex-wrap gap-3 border-b pb-3">
+                        <h3 class="font-serif-title text-xl font-bold text-slate-800">Buku Rekod Pemarkahan PDPP COS DIS 2026</h3>
+                        <div class="flex items-center gap-2">
+                            <select id="summaryClassFilter" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-yellow-50 min-w-[150px]">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                            <select id="summarySortBy" onchange="loadSummary()" class="text-xs font-bold border rounded p-1.5 bg-yellow-50">
+                                <option value="nama_asc">Susun: Nama (A-Z)</option>
+                                <option value="kelas_asc">Susun: Kelas (A-Z)</option>
+                                <option value="mark_desc">Susun: Markah (Tinggi ke Rendah)</option>
+                                <option value="mark_asc">Susun: Markah (Rendah ke Tinggi)</option>
+                            </select>
+                            <button onclick="refreshData()" class="btn-outline px-3 py-1.5"><i class="fas fa-sync me-1"></i> Segarkan</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 flex-wrap mb-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                        <div class="text-xs text-slate-600">
+                            Paparan: <span id="summaryInfo" class="font-bold text-slate-800">--</span>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="printClassRecord()" class="btn-outline px-3 py-1.5 bg-white"><i class="fas fa-table me-1"></i> Cetak Rekod Kelas</button>
+                            <button onclick="printBulkDossier()" class="btn-outline px-3 py-1.5 bg-indigo-50 text-indigo-700 border-indigo-200"><i class="fas fa-print me-1"></i> Cetak Dossier Pukal</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="academic-table text-center" id="summaryTable">
+                            <thead id="summaryHeader"></thead>
+                            <tbody id="summaryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: ANALISIS GRED -->
+            <div id="ltab-laporan" style="display:none;">
+                <div class="academic-card p-6 mb-6 border-l-4" style="border-left-color: var(--secondary);">
+                    <div class="flex justify-between items-center flex-wrap gap-4 border-b pb-4 mb-6">
+                        <div>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Analisis Taburan Gred &amp; Sisihan Piawai (SP)</h3>
+                            <p class="text-xs text-slate-500 mt-1">Statistik real-time dikira terus daripada markah terkumpul pelajar bagi program PDPP COS DIS 2026.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select id="laporanClassFilter" onchange="loadGradeSummary()" class="text-xs font-bold border rounded p-2 bg-yellow-50 min-w-[150px]">
+                                <option value="">Semua Kelas</option>
+                            </select>
+                            <button onclick="loadGradeSummary()" class="btn-outline px-3 py-2"><i class="fas fa-sync me-1"></i> Segar Semula</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="academic-card p-4 text-center border-t-4" style="border-top-color: var(--primary);">
+                            <div class="dim-label mb-1">JUMLAH CALON DINILAI</div>
+                            <div id="gradeTotalGradedVal" class="font-mono-score text-3xl font-extrabold text-slate-800">0</div>
+                            <div class="text-[10px] text-slate-400 font-bold mt-1">Penyertaan Terkumpul</div>
+                        </div>
+                        <div class="academic-card p-4 text-center border-t-4" style="border-top-color: #0d9488;">
+                            <div class="dim-label mb-1">PURATA MARKAH (MEAN)</div>
+                            <div id="gradeMinVal" class="font-mono-score text-3xl font-extrabold text-blue-700">--</div>
+                            <div class="text-[10px] text-slate-400 font-bold mt-1">Skala Maksimum 100%</div>
+                        </div>
+                        <div class="academic-card p-4 text-center border-t-4" style="border-top-color: var(--secondary);">
+                            <div class="dim-label mb-1">SISIHAN PIAWAI (SP)</div>
+                            <div id="gradeSDVal" class="font-mono-score text-3xl font-extrabold text-rose-700">--</div>
+                            <div class="text-[10px] text-slate-400 font-bold mt-1">Sebaran Markah Data</div>
+                        </div>
+                        <div class="academic-card p-4 text-center border-t-4" style="border-top-color: #7c3aed;">
+                            <div class="dim-label mb-1">JULAT MARKAH (MIN - MAX)</div>
+                            <div id="gradeRangeVal" class="font-mono-score text-xl font-extrabold text-purple-800">--</div>
+                            <div class="text-[10px] text-slate-400 font-bold mt-1">Had Pencapaian Data</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+                        <div class="academic-card p-4 overflow-hidden">
+                            <table class="academic-table text-center">
+                                <thead><tr><th>Skala (100%)</th><th>Gred</th><th>Jumlah</th><th>%</th></tr></thead>
+                                <tbody id="gradeSummaryBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="academic-card p-5">
+                            <div class="text-xs font-bold text-slate-700 mb-3 flex justify-between items-center border-b pb-2">
+                                <span><i class="fas fa-chart-bar me-1 text-blue-700"></i> Graf Taburan Gred Calon</span>
+                                <span class="text-[10px] text-slate-400">Interactive Bar Graph</span>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas id="gradeChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 6: MODERASI -->
+            <div id="ltab-moderasi" style="display:none;">
+                <div class="academic-card p-6">
+                    <h3 class="font-serif-title text-xl font-bold text-slate-800 mb-2">Modul Moderasi LAM-PT-04-02 (PDPP COS DIS 2026)</h3>
+                    <p class="text-xs text-slate-500 mb-4">Sistem menukar markah 100m secara automatik ke skala peratusan (100%) untuk persampelan 13 skrip terlaras.</p>
+                    <button onclick="loadModeration()" class="btn-outline px-3 py-1.5 mb-4"><i class="fas fa-sync me-1"></i> Segarkan Sampel Moderasi</button>
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="academic-table text-center">
+                            <thead><tr><th>Bil</th><th>Kategori</th><th>Nama Pelajar</th><th>Kelas</th><th>Markah Mentah (100)</th><th>% (100)</th><th>Gred</th></tr></thead>
+                            <tbody id="moderationBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: SIMULASI SP -->
+            <div id="ltab-simulasi" style="display:none;">
+                <div class="academic-card p-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-3">
+                        <div>
+                            <h3 class="font-serif-title text-xl font-bold text-slate-800">Simulasi Sisihan Piawai (SP) Canggih</h3>
+                            <p class="text-xs text-slate-500 mt-1">Fasa 1: Mengubah markah dalam sempadan gred sedia ada (Gred Kekal). Fasa 2: Penyesuaian merentas gred jika sasaran SP belum dicapai.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+                        <div>
+                            <label class="dim-label">Sasaran Sisihan Piawai (SP)</label>
+                            <input type="number" id="simTargetSP" value="5.5" step="0.1" class="w-full text-xs font-bold text-center border-yellow-300">
+                        </div>
+                        <div>
+                            <label class="dim-label">Had Maksimum Delta (m)</label>
+                            <input type="number" id="simMaxDelta" value="3.0" step="0.5" class="w-full text-xs font-bold text-center border-yellow-300">
+                        </div>
+                        <div>
+                            <label class="dim-label">Mod Penyesuaian Gred</label>
+                            <select id="simGradeMode" class="w-full text-xs font-bold bg-white border-yellow-300">
+                                <option value="strict">Fasa 1: Gred Kekal Sahaja</option>
+                                <option value="flexible">Fasa 2: Benarkan Perubahan Gred (Bila Perlu)</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="runSPSimulation()" class="btn-primary w-full py-2.5 text-xs rounded-lg bg-blue-900 border-blue-900 text-white">
+                                <i class="fas fa-play me-1"></i> Jalankan Simulasi SP
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="simStatsSummary" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                        <div class="p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
+                            <div class="text-[10px] font-bold text-blue-800 uppercase">SP Asal</div>
+                            <div id="simSPBefore" class="font-mono-score text-2xl font-bold text-blue-900">0.0</div>
+                        </div>
+                        <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-center">
+                            <div class="text-[10px] font-bold text-yellow-800 uppercase">SP Hasil Simulasi</div>
+                            <div id="simSPAfter" class="font-mono-score text-2xl font-bold text-yellow-900">0.0</div>
+                        </div>
+                        <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-center">
+                            <div class="text-[10px] font-bold text-amber-800 uppercase">Perubahan Gred</div>
+                            <div id="simGradeChangeCount" class="font-mono-score text-2xl font-bold text-amber-900">0 Pelajar</div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border rounded-lg">
+                        <table class="academic-table text-center" id="simTable">
+                            <thead>
+                                <tr>
+                                    <th>Bil</th>
+                                    <th class="text-left">Nama Pelajar</th>
+                                    <th>Kelas</th>
+                                    <th>Asal (100)</th>
+                                    <th>Target Simulasi (100)</th>
+                                    <th>Delta (m)</th>
+                                    <th>Gred Asal</th>
+                                    <th>Gred Baharu</th>
+                                    <th>Status Gred</th>
+                                </tr>
+                            </thead>
+                            <tbody id="simTableBody">
+                                <tr><td colspan="9" class="p-6 text-slate-400 text-xs">Tekan "Jalankan Simulasi SP" untuk melihat cadangan penyesuaian markah.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+/* =========================================================
+   API PDPP COS DIS 2026 — URL DEPLOY BARU ANDA
+   ========================================================= */
+const API = "https://script.google.com/macros/s/AKfycbzfzI5T9iLqHD05lL4RPsmwcTNyRFCMXp-u_sorLuSzucklqK9G86epFaHI6lSVh_EV/exec";
+
+let mode = 'student';
+let currentUser = null;
+let curLec = "";
+let sData = [], curS = null, chartInstance = null;
+let currentConfig = [];
+let isAdminUser = false;
+let pickedImg = null;
+let peerMates = [], peerDone = new Set(), peerQuestions = [];
+let filteredSummaryData = [], lastGradeSummary = null;
+
+/* Elak aksara khas merosakkan HTML */
+function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+        .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* POST ke Apps Script */
+async function postAPI(payload) {
+    const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+    });
+    return await res.json();
+}
+
+/* Anti-inspect */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+    if (e.key === 'F12' || e.keyCode === 123) e.preventDefault();
+    if (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'i' || e.key === 'J' || e.key === 'j' || e.key === 'C' || e.key === 'c')) e.preventDefault();
+    if (e.ctrlKey && (e.key === 'U' || e.key === 'u' || e.key === 'S' || e.key === 's')) e.preventDefault();
+});
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast'), m = document.getElementById('toastMsg');
+    if (!t || !m) return;
+    const cleanMsg = (msg && msg !== "undefined") ? msg : "Tindakan berjaya dilaksanakan.";
+    m.innerHTML = `<i class="fas ${type==='success'?'fa-check-circle text-blue-600':'fa-exclamation-triangle text-amber-600'}"></i> <span>${cleanMsg}</span>`;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function setLoginMode(m) {
+    mode = m;
+    document.getElementById('btnTabS').className = m === 'student' ? 'flex-1 py-2 text-xs font-bold uppercase rounded-md bg-white text-blue-900 shadow-sm' : 'flex-1 py-2 text-xs font-bold uppercase rounded-md text-slate-500';
+    document.getElementById('btnTabL').className = m === 'lecturer' ? 'flex-1 py-2 text-xs font-bold uppercase rounded-md bg-white text-blue-900 shadow-sm' : 'flex-1 py-2 text-xs font-bold uppercase rounded-md text-slate-500';
+    document.getElementById('idIn').placeholder = m === 'student' ? 'No. KP Pelajar' : 'Emel Pensyarah';
+    document.getElementById('pwField').style.display = m === 'student' ? 'none' : 'block';
+}
+
+/* Skala gred rasmi LAM-PT-04-01 (12 gred) */
+const GRADE_BANDS = [
+    { gred: 'A+', min: 90, max: 100, label: '90 - 100' },
+    { gred: 'A',  min: 80, max: 89,  label: '80 - 89'  },
+    { gred: 'A-', min: 75, max: 79,  label: '75 - 79'  },
+    { gred: 'B+', min: 70, max: 74,  label: '70 - 74'  },
+    { gred: 'B',  min: 65, max: 69,  label: '65 - 69'  },
+    { gred: 'B-', min: 60, max: 64,  label: '60 - 64'  },
+    { gred: 'C+', min: 55, max: 59,  label: '55 - 59'  },
+    { gred: 'C',  min: 50, max: 54,  label: '50 - 54'  },
+    { gred: 'C-', min: 40, max: 49,  label: '40 - 49'  },
+    { gred: 'D+', min: 30, max: 39,  label: '30 - 39'  },
+    { gred: 'D',  min: 20, max: 29,  label: '20 - 29'  },
+    { gred: 'F',  min: 0,  max: 19,  label: '0 - 19'   }
+];
+
+function calcGred(total100) {
+    const v = Number(total100) || 0;
+    for (let i = 0; i < GRADE_BANDS.length; i++) {
+        if (v >= GRADE_BANDS[i].min) return GRADE_BANDS[i].gred;
+    }
+    return "F";
+}
+
+function clampScore(el, maxVal, final) {
+    maxVal = Number(maxVal);
+    const raw = el.value;
+    if (raw === '') { el.classList.remove('at-max'); return; }
+    let v = parseFloat(String(raw).replace(',', '.'));
+    let changed = false;
+    if (isNaN(v)) { v = 0; changed = true; }
+    if (v < 0) { v = 0; changed = true; flashInvalid(el); }
+    if (v > maxVal) {
+        v = maxVal; changed = true;
+        flashInvalid(el);
+        showToast(`Markah dihadkan kepada maksimum ${maxVal}m mengikut rubrik.`, 'warn');
+    }
+    if (final) {
+        const r = Math.round(v * 100) / 100;
+        if (r !== v) { v = r; changed = true; }
+    }
+    if (changed) el.value = v;
+    el.classList.toggle('at-max', v === maxVal && maxVal > 0);
+}
+
+function flashInvalid(el) {
+    el.classList.remove('invalid-flash');
+    void el.offsetWidth;
+    el.classList.add('invalid-flash');
+}
+
+function logout() {
+    location.reload();
+}
+
+async function handleAuth() {
+    const id = document.getElementById('idIn').value.trim();
+    const pw = document.getElementById('pwIn').value;
+    if (!id) return showToast('Sila masukkan maklumat', 'warn');
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Mengesahkan...';
+
+    if (mode === 'student') {
+        try {
+            const res = await fetch(`${API}?action=checkLogin&noKP=${encodeURIComponent(id)}`);
+            const data = await res.json();
+            if (data.status === "success") {
+                currentUser = data.data;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('studentDash').style.display = 'flex';
+
+                document.getElementById('sN').textContent = currentUser.Nama_Pelajar;
+                document.getElementById('sK').textContent = `KP: ${currentUser.No_KP}`;
+                document.getElementById('sC').textContent = currentUser.Kelas;
+
+                let selK = document.getElementById('selKumpulan');
+                selK.innerHTML = '<option value="">Pilih Kumpulan</option>';
+                for(let i=1; i<=15; i++) selK.innerHTML += `<option value="${i}">Kumpulan ${i}</option>`;
+                if(currentUser.No_Kumpulan && currentUser.No_Kumpulan !== '-') selK.value = currentUser.No_Kumpulan;
+
+                let selNo = document.getElementById('selNoKumpulan');
+                selNo.innerHTML = '<option value="">Pilih No.</option>';
+                for(let i=1; i<=20; i++) selNo.innerHTML += `<option value="${i}">No. ${i}</option>`;
+                if(currentUser.No_Dalam_Kumpulan && currentUser.No_Dalam_Kumpulan !== '-') selNo.value = currentUser.No_Dalam_Kumpulan;
+
+                if (currentUser.Link_Gambar) {
+                    const img = document.getElementById('sImg');
+                    img.src = currentUser.Link_Gambar;
+                    img.style.display = 'block';
+                    document.getElementById('sPl').style.display = 'none';
+                }
+
+                loadPeerGroup();
+            } else alert(data.message);
+        } catch (err) { alert("Ralat sambungan."); }
+    } else {
+        if (!pw) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i> Log Masuk Sistem'; return showToast('Sila masukkan kata laluan', 'warn'); }
+        try {
+            const res = await fetch(`${API}?action=lecturerLogin&email=${encodeURIComponent(id)}&pass=${encodeURIComponent(pw)}`);
+            const data = await res.json();
+            if (data.status === "success") {
+                curLec = id.toLowerCase();
+                isAdminUser = !!data.isAdmin;
+                document.getElementById('lecName').innerText = data.name;
+                initLec();
+            } else alert(data.message);
+        } catch (err) { alert("Ralat sambungan."); }
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-sign-in-alt me-2"></i> Log Masuk Sistem';
+}
+
+async function initLec(silent) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('lecturerDash').style.display = 'flex';
+    try {
+        const r = await fetch(`${API}?action=getLecturerStudents&email=${encodeURIComponent(curLec)}`);
+        const o = await r.json();
+        if (o.status !== 'success') throw new Error(o.message || 'Ralat pelayan');
+        sData = o.data || [];
+        currentConfig = o.config || [];
+        isAdminUser = !!o.isAdmin;
+
+        const setupBtn = document.getElementById('navSetupBtn');
+        if (setupBtn) setupBtn.style.display = isAdminUser ? '' : 'none';
+
+        const classSet = new Set();
+        sData.forEach(s => { if (s.Kelas !== undefined && s.Kelas !== null && s.Kelas !== '') classSet.add(String(s.Kelas)); });
+        const classes = Array.from(classSet).sort();
+        const opts = '<option value="">Semua Kelas</option>' + classes.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+
+        ['classFilter', 'laporanClassFilter', 'summaryClassFilter'].forEach(id => {
+            const sel = document.getElementById(id);
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = opts;
+            if (classes.includes(prev)) sel.value = prev;
+        });
+
+        renderList();
+        renderDynamicGradingCards();
+        loadConfigUI();
+        loadSummary();
+        loadGradeSummary();
+
+        if (curS) { const kp = curS.No_KP; curS = null; selStud(kp); }
+
+        if (!silent) showToast('Data PDPP COS DIS 2026 & Tetapan Rubrik Berjaya Dimuat Turun.');
+    } catch(e) {
+        showToast('Gagal memuat turun data pelajar.', 'warn');
+    }
+}
+
+function renderList() {
+    const q = document.getElementById('searchStudent').value.toLowerCase();
+    const c = document.getElementById('classFilter').value;
+    const filtered = sData.filter(s => (String(s.Nama_Pelajar || '').toLowerCase().includes(q) || String(s.No_KP || '').includes(q)) && (!c || String(s.Kelas) === c));
+
+    document.getElementById('studentCount').innerText = filtered.length;
+
+    document.getElementById('sList').innerHTML = filtered.map(s => {
+        let imgUrl = "https://ui-avatars.com/api/?name=" + encodeURIComponent(s.Nama_Pelajar) + "&background=e2e8f0&color=64748b";
+        if(s.Link_Gambar && String(s.Link_Gambar).trim() !== "") imgUrl = s.Link_Gambar;
+
+        return `
+        <div class="s-card ${s.markahSediaAda?'done':''}" onclick="selStud('${s.No_KP}')" data-kp="${s.No_KP}">
+            <img src="${imgUrl}" class="s-img" alt="Foto">
+            <div style="flex:1; min-width:0;">
+                <div class="font-bold text-xs text-slate-800 truncate">${esc(s.Nama_Pelajar)}</div>
+                <div class="text-[10px] text-slate-500 font-mono-score mt-0.5">${esc(s.Kelas)} • Kump. ${esc(s.No_Kumpulan || '-')}</div>
+            </div>
+        </div>
+        `;
+    }).join('') || `<div class="text-center p-4 text-xs text-slate-400">Tiada pelajar.</div>`;
+}
+
+function filterStudents() { renderList(); }
+
+function renderDynamicGradingCards() {
+    const container = document.getElementById('dynamicMarkingCards');
+    if (!container) return;
+
+    container.innerHTML = currentConfig.map((t) => {
+        let tMax = t.hppList.reduce((sum, h) => sum + Number(h.max), 0);
+        let inputs = t.hppList.map(hpp => {
+            const peer = isPeerHpp(hpp);
+            const lockAttrs = peer
+                ? 'readonly tabindex="-1" title="Diisi automatik daripada penilaian rakan kumpulan"'
+                : `oninput="clampScore(this, ${hpp.max}); calc();" onblur="clampScore(this, ${hpp.max}, true); calc();"`;
+            return `
+            <div class="mb-3 flex justify-between items-center bg-yellow-50/50 p-2 rounded border border-yellow-100">
+                <div>
+                    <label class="dim-label mb-0 text-blue-800">${hpp.nama}</label>
+                    <span class="text-[10px] text-slate-400">Maksimum HPP: ${hpp.max}m</span>
+                    ${peer ? '<div class="text-[10px] font-bold text-purple-700 mt-1"><i class="fas fa-users me-1"></i>Auto: Purata Penilaian Rakan Kumpulan</div>' : ''}
+                </div>
+                <input type="number" id="inp_${hpp.id}" min="0" max="${hpp.max}" step="any" inputmode="decimal"
+                    class="score-input w-20 font-mono-score text-center font-bold text-lg border-yellow-300 text-blue-700 bg-white ${peer ? 'opacity-80' : ''}"
+                    ${lockAttrs}>
+            </div>
+        `;
+        }).join('');
+
+        return `
+            <div class="academic-card p-5 border-t-4" style="border-top-color: var(--secondary);">
+                <div class="text-xs font-bold uppercase mb-4 pb-2 border-b flex justify-between">
+                    <span>${t.nama}</span>
+                    <span class="font-mono-score bg-yellow-100 px-2 py-0.5 rounded border border-yellow-300 text-[10px]">${tMax}m</span>
+                </div>
+                ${inputs}
+            </div>
+        `;
+    }).join('');
+}
+
+function selStud(kp) {
+    curS = sData.find(s => s.No_KP == kp);
+    if (!curS) return;
+
+    document.querySelectorAll('.s-card').forEach(el => el.classList.remove('selected'));
+    const selEl = document.querySelector(`.s-card[data-kp="${kp}"]`);
+    if (selEl) selEl.classList.add('selected');
+
+    document.getElementById('ln').innerText = curS.Nama_Pelajar;
+    document.getElementById('lk').innerText = `ID: ${curS.No_KP} | Kelas: ${curS.Kelas}`;
+    document.getElementById('gradingEmpty').style.display = 'none';
+    document.getElementById('gradingPanel').style.display = 'block';
+
+    const scores = curS.markahSediaAda ? (curS.markahSediaAda.scores || {}) : {};
+    currentConfig.forEach(t => {
+        t.hppList.forEach(hpp => {
+            const el = document.getElementById(`inp_${hpp.id}`);
+            if (el) {
+                el.value = scores[hpp.id] !== undefined ? scores[hpp.id] : '';
+                if (el.value !== '') clampScore(el, hpp.max);
+            }
+        });
+    });
+
+    calc();
+    renderRubrikUI();
+    if (document.getElementById('ltab-rakan').style.display !== 'none') loadPeerAnalysis();
+}
+
+function calc() {
+    let tot = 0;
+    currentConfig.forEach(t => {
+        t.hppList.forEach(hpp => {
+            const el = document.getElementById(`inp_${hpp.id}`);
+            let v = el ? Number(el.value) || 0 : 0;
+            v = Math.min(hpp.max, Math.max(0, v));
+            tot += v;
+        });
+    });
+
+    document.getElementById('totalMark').innerText = tot.toFixed(1);
+    document.getElementById('pctDisp').innerText = tot.toFixed(1) + '%';
+    document.getElementById('gradeDisp').innerText = calcGred(tot);
+}
+
+async function saveManual() {
+    if (!curS) return;
+    const btn = document.getElementById('btnSaveManual');
+    btn.disabled = true;
+
+    const payload = { action: 'submitScores', noKP: curS.No_KP, nama: curS.Nama_Pelajar, kelas: curS.Kelas, penilai: curLec, scores: {} };
+    currentConfig.forEach(t => {
+        t.hppList.forEach(hpp => {
+            const el = document.getElementById(`inp_${hpp.id}`);
+            if (el) clampScore(el, hpp.max);
+            payload.scores[hpp.id] = el ? (Number(el.value) || 0) : 0;
+        });
+    });
+
+    try {
+        const o = await postAPI(payload);
+        if (o.status === 'success') {
+            showToast(o.message || 'Markah Berjaya Disimpan');
+            await initLec(true);
+        } else {
+            showToast(o.message || 'Markah gagal disimpan.', 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan semasa menyimpan markah.', 'warn');
+    }
+    btn.disabled = false;
+}
+
+function renderRubrikUI() {
+    document.getElementById('rubrikEmpty').style.display = 'none';
+    document.getElementById('rubrikPanel').style.display = 'block';
+    document.getElementById('r_nama').innerText = curS.Nama_Pelajar;
+
+    document.getElementById('rubrikContainer').innerHTML = currentConfig.map(t => `
+        <div class="academic-card p-5 border-l-4 border-blue-700 bg-white">
+            <h4 class="font-bold text-sm text-blue-900 mb-4 pb-2 border-b flex justify-between">
+                <span>${t.nama}</span>
+            </h4>
+            <div class="space-y-5">
+                ${t.hppList.map(hpp => {
+                    let subInputs = (hpp.subKriteria || []).map(sub => `
+                        <div class="flex justify-between items-center bg-yellow-50 p-2.5 rounded border border-yellow-200">
+                            <div>
+                                <div class="text-xs font-bold text-slate-800">${sub.nama}</div>
+                                <div class="text-[10px] text-slate-500">${sub.desc || ''}</div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="r_sub_${sub.id}" data-hpp="${hpp.id}" data-max="${sub.max}"
+                                    value=""
+                                    max="${sub.max}" min="0" step="any" inputmode="decimal"
+                                    class="score-input w-16 text-center font-bold text-xs bg-white border-yellow-400"
+                                    oninput="clampScore(this, ${sub.max}); calcRubrikHPP('${hpp.id}')"
+                                    onblur="clampScore(this, ${sub.max}, true); calcRubrikHPP('${hpp.id}')">
+                                <span class="text-[10px] font-bold text-slate-400">/${sub.max}m</span>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    return `
+                        <div class="p-3 bg-blue-50/40 rounded-lg border border-blue-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="font-bold text-xs text-blue-900">${hpp.nama}</div>
+                                <div class="text-xs font-mono-score font-bold bg-white px-2 py-0.5 rounded border border-yellow-200 text-blue-800">
+                                    Jumlah HPP: <span id="r_hpp_total_${hpp.id}">${(Number((document.getElementById('inp_' + hpp.id) || {}).value) || 0).toFixed(1)}</span> / ${hpp.max}m
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                ${subInputs || '<div class="text-[11px] text-slate-500 italic">Tiada sub-kriteria ditetapkan. Markah HPP ini diambil terus daripada tab Pemarkahan Induk.</div>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+function calcRubrikHPP(hppId) {
+    let hppMax = 0;
+    currentConfig.forEach(t => t.hppList.forEach(h => { if (h.id === hppId) hppMax = Number(h.max); }));
+
+    let sum = 0;
+    const inputs = document.querySelectorAll(`input[data-hpp="${hppId}"]`);
+    inputs.forEach(inp => {
+        const maxAttr = Number(inp.dataset.max) || 0;
+        let v = Number(inp.value) || 0;
+        v = Math.min(maxAttr, Math.max(0, v));
+        sum += v;
+    });
+
+    if (hppMax > 0 && sum > hppMax) sum = hppMax;
+
+    const totalEl = document.getElementById(`r_hpp_total_${hppId}`);
+    if (totalEl) {
+        totalEl.innerText = sum.toFixed(1);
+        totalEl.style.color = (sum >= hppMax && hppMax > 0) ? '#1e3a8a' : '';
+    }
+
+    const mainInp = document.getElementById(`inp_${hppId}`);
+    if (mainInp) {
+        mainInp.value = String(Math.round(sum * 100) / 100);
+        calc();
+    }
+}
+
+async function saveRubrik() {
+    if (!curS) return;
+    const btn = document.getElementById('btnSaveRubrik');
+    btn.disabled = true;
+
+    const payload = { action: 'submitScores', noKP: curS.No_KP, nama: curS.Nama_Pelajar, kelas: curS.Kelas, penilai: curLec, scores: {} };
+
+    currentConfig.forEach(t => {
+        t.hppList.forEach(hpp => {
+            if (isPeerHpp(hpp)) return;   // HP8 diisi oleh penilaian rakan kumpulan
+            const mainInp = document.getElementById(`inp_${hpp.id}`);
+            let filled = false, hppSum = 0;
+            (hpp.subKriteria || []).forEach(sub => {
+                const el = document.getElementById(`r_sub_${sub.id}`);
+                if (el && el.value !== '') {
+                    filled = true;
+                    clampScore(el, sub.max);
+                    hppSum += Number(el.value) || 0;
+                }
+            });
+            if (filled) {
+                hppSum = Math.min(Number(hpp.max), hppSum);
+                if (mainInp) mainInp.value = String(Math.round(hppSum * 100) / 100);
+            } else {
+                hppSum = mainInp ? (Number(mainInp.value) || 0) : 0;
+            }
+            payload.scores[hpp.id] = Math.round(hppSum * 100) / 100;
+        });
+    });
+
+    try {
+        const o = await postAPI(payload);
+        if (o.status === 'success') {
+            showToast('Rubrik Disahkan & Markah Induk Dikemas kini!');
+            await initLec(true);
+        } else {
+            showToast(o.message || 'Rubrik gagal disimpan.', 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan semasa menyimpan rubrik.', 'warn');
+    }
+    btn.disabled = false;
+}
+
+/* --- TETAPAN HPP CONFIG --- */
+function loadConfigUI() {
+    document.getElementById('configEditorContainer').innerHTML = '';
+    currentConfig.forEach(t => addTugasanBlock(t));
+}
+
+function addTugasanBlock(existing) {
+    const container = document.getElementById('configEditorContainer');
+    const idx = container.children.length;
+    const data = existing || { id: 't' + (idx + 1), nama: 'Tugasan Baharu', wajaran: 10, hppList: [{ id: 'hpp' + (idx + 1) + '_1 (10m)', kod: 'HP1', nama: 'Sub HPP', max: 10, subKriteria: [] }] };
+
+    let div = document.createElement('div');
+    div.className = 'academic-card p-5 bg-yellow-50/50 border-l-4 border-yellow-500';
+    div.innerHTML = `
+        <div class="flex gap-2 mb-3 items-center">
+            <input type="text" class="tugasan-nama flex-1 font-bold text-sm bg-white border border-yellow-200 rounded p-2" value="${esc(data.nama)}" placeholder="Nama Tugasan">
+            <button onclick="this.closest('.academic-card').remove()" class="btn-outline text-red-600 border-red-200 px-2 py-1 bg-white"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="space-y-2 mb-3 hpp-list"></div>
+        <button onclick="addHppRow(this)" class="btn-outline text-[10px] px-2 py-1 bg-blue-50 text-blue-700 border-blue-200"><i class="fas fa-plus me-1"></i> Tambah HPP</button>
+    `;
+    container.appendChild(div);
+
+    const hppList = div.querySelector('.hpp-list');
+    (data.hppList || []).forEach(hpp => addHppRowFromData(hppList, hpp));
+}
+
+function addHppRow(btn) {
+    const hppList = btn.previousElementSibling;
+    addHppRowFromData(hppList, { id: 'hpp_new_' + Date.now(), kod: 'HP', nama: 'Sub HPP', max: 10, subKriteria: [] });
+}
+
+function addHppRowFromData(container, hpp) {
+    const row = document.createElement('div');
+    row.className = 'hpp-row bg-white p-3 rounded border border-yellow-200';
+    row.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
+            <input type="text" class="hpp-id text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.id)}" placeholder="ID HPP (unik)">
+            <input type="text" class="hpp-kod text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.kod || '')}" placeholder="Kod">
+            <input type="text" class="hpp-nama text-xs p-1.5 border border-yellow-200 rounded" value="${esc(hpp.nama || '')}" placeholder="Nama HPP">
+            <input type="number" class="hpp-max text-xs p-1.5 border border-yellow-200 rounded" value="${hpp.max || 0}" placeholder="Max" min="0" step="any">
+        </div>
+        <div class="flex justify-between items-center">
+            <span class="text-[10px] text-slate-500">Sub-kriteria (untuk Panel Rubrik)</span>
+            <button onclick="addSubKriteria(this)" class="btn-outline text-[10px] px-2 py-0.5">+ Sub</button>
+        </div>
+        <div class="subkriteria-list mt-2 space-y-1"></div>
+    `;
+    container.appendChild(row);
+    const skList = row.querySelector('.subkriteria-list');
+    (hpp.subKriteria || []).forEach(sub => addSubKriteriaFromData(skList, sub));
+}
+
+function addSubKriteria(btn) {
+    const list = btn.closest('.hpp-row').querySelector('.subkriteria-list');
+    addSubKriteriaFromData(list, { id: 'sub_' + Date.now(), nama: 'Sub', desc: '', max: 5 });
+}
+
+function addSubKriteriaFromData(container, sub) {
+    const row = document.createElement('div');
+    row.className = 'sub-row flex gap-2 items-center';
+    row.innerHTML = `
+        <input type="text" class="sub-id text-[10px] p-1 border border-yellow-200 rounded flex-1" value="${esc(sub.id)}" placeholder="ID sub">
+        <input type="text" class="sub-nama text-[10px] p-1 border border-yellow-200 rounded flex-[2]" value="${esc(sub.nama || '')}" placeholder="Nama sub">
+        <input type="number" class="sub-max text-[10px] p-1 border border-yellow-200 rounded w-16" value="${sub.max || 0}" placeholder="Max">
+        <button onclick="this.closest('.sub-row').remove()" class="text-red-500 text-xs px-1">×</button>
+    `;
+    container.appendChild(row);
+}
+
+async function saveConfigToServer() {
+    const btn = document.getElementById('btnSaveConfig');
+    btn.disabled = true;
+
+    const newConfig = [];
+    document.querySelectorAll('#configEditorContainer > .academic-card').forEach((block, i) => {
+        const tNama = block.querySelector('.tugasan-nama').value.trim() || ('Tugasan ' + (i + 1));
+        const hppList = [];
+        block.querySelectorAll('.hpp-row').forEach(hrow => {
+            const id = hrow.querySelector('.hpp-id').value.trim();
+            if (!id) return;
+            const subKriteria = [];
+            hrow.querySelectorAll('.sub-row').forEach(srow => {
+                const sid = srow.querySelector('.sub-id').value.trim();
+                if (!sid) return;
+                subKriteria.push({
+                    id: sid,
+                    nama: srow.querySelector('.sub-nama').value.trim(),
+                    desc: '',
+                    max: Number(srow.querySelector('.sub-max').value) || 0
+                });
+            });
+            hppList.push({
+                id: id,
+                kod: hrow.querySelector('.hpp-kod').value.trim(),
+                nama: hrow.querySelector('.hpp-nama').value.trim(),
+                max: Number(hrow.querySelector('.hpp-max').value) || 0,
+                subKriteria: subKriteria
+            });
+        });
+        newConfig.push({ id: 't' + (i + 1), nama: tNama, wajaran: 0, hppList: hppList });
+    });
+
+    try {
+        const o = await postAPI({ action: 'saveHppConfig', email: curLec, config: newConfig });
+        if (o.status === 'success') {
+            showToast(o.message);
+            currentConfig = newConfig;
+            await initLec(true);
+        } else {
+            showToast(o.message || 'Gagal simpan tetapan.', 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan.', 'warn');
+    }
+    btn.disabled = false;
+}
+
+/* --- ANALISIS RAKAN --- */
+async function loadPeerAnalysis() {
+    if (!curS) return;
+    document.getElementById('rakanEmpty').style.display = 'none';
+    document.getElementById('rakanPanel').style.display = 'block';
+    document.getElementById('rakanNama').innerText = curS.Nama_Pelajar;
+
+    try {
+        const r = await fetch(`${API}?action=getPeerSummary&targetKP=${encodeURIComponent(curS.No_KP)}&email=${encodeURIComponent(curLec)}`);
+        const o = await r.json();
+        if (o.status === 'success') {
+            const body = document.getElementById('rakanBody');
+            if (o.count === 0) {
+                body.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs">Tiada penilaian rakan setakat ini.</div>';
+                return;
+            }
+            let qLabels = o.questions.map(q => q.title);
+            let tableRows = o.evaluations.map((ev, i) => `
+                <tr>
+                    <td class="text-center">${i+1}</td>
+                    <td>${esc(ev.penilai)}</td>
+                    <td class="text-center">${esc(ev.kelas)}</td>
+                    ${ev.scores.map(s => `<td class="text-center font-mono-score">${s}</td>`).join('')}
+                    <td class="text-center font-mono-score font-bold text-blue-700">${ev.avg}</td>
+                    <td class="text-xs">${esc(ev.catatan)}</td>
+                </tr>
+            `).join('');
+
+            body.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-blue-50 p-4 rounded border border-blue-200 text-center">
+                        <div class="text-[10px] font-bold text-blue-800 uppercase">Bilangan Penilai</div>
+                        <div class="font-mono-score text-3xl font-bold text-blue-900">${o.count}</div>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded border border-yellow-200 text-center">
+                        <div class="text-[10px] font-bold text-yellow-800 uppercase">Purata Keseluruhan</div>
+                        <div class="font-mono-score text-3xl font-bold text-yellow-900">${o.avg} / 5</div>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <div class="text-xs font-bold text-slate-700 mb-2">Purata Mengikut Kriteria:</div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+                        ${o.avgDims.map((v, i) => `
+                            <div class="bg-yellow-50/50 border border-yellow-200 rounded p-2 text-center">
+                                <div class="text-[10px] text-slate-500">${esc(o.questions[i].title)}</div>
+                                <div class="font-mono-score font-bold text-blue-800">${v}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                <div class="overflow-x-auto border rounded-lg">
+                    <table class="academic-table text-center">
+                        <thead><tr>
+                            <th>Bil</th><th>Penilai</th><th>Kelas</th>
+                            ${qLabels.map(q => `<th>${esc(q)}</th>`).join('')}
+                            <th>Purata</th><th>Catatan</th>
+                        </tr></thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+    } catch(e) {
+        showToast('Gagal memuat turun analisis rakan.', 'warn');
+    }
+}
+
+/* --- REKOD PRESTASI --- */
+function loadSummary() {
+    const cls = document.getElementById('summaryClassFilter').value;
+    const sortBy = document.getElementById('summarySortBy').value;
+    filteredSummaryData = sData.filter(s => !cls || String(s.Kelas) === cls);
+
+    filteredSummaryData.sort((a, b) => {
+        if (sortBy === 'nama_asc') return String(a.Nama_Pelajar).localeCompare(String(b.Nama_Pelajar));
+        if (sortBy === 'kelas_asc') return String(a.Kelas).localeCompare(String(b.Kelas));
+        if (sortBy === 'mark_desc') return (b.markahSediaAda?.total || 0) - (a.markahSediaAda?.total || 0);
+        if (sortBy === 'mark_asc') return (a.markahSediaAda?.total || 0) - (b.markahSediaAda?.total || 0);
+        return 0;
+    });
+
+    document.getElementById('summaryInfo').innerText = `${filteredSummaryData.length} pelajar`;
+    document.getElementById('summaryHeader').innerHTML = `
+        <tr>
+            <th class="text-center">Bil</th>
+            <th class="text-left">Nama Pelajar</th>
+            <th>No. KP</th>
+            <th>Kelas</th>
+            <th>Kump.</th>
+            <th>Jumlah</th>
+            <th>Gred</th>
+        </tr>
+    `;
+    document.getElementById('summaryBody').innerHTML = filteredSummaryData.map((s, i) => `
+        <tr>
+            <td class="text-center">${i+1}</td>
+            <td class="text-left font-medium">${esc(s.Nama_Pelajar)}</td>
+            <td class="font-mono-score text-xs">${esc(s.No_KP)}</td>
+            <td>${esc(s.Kelas)}</td>
+            <td>${esc(s.No_Kumpulan || '-')}</td>
+            <td class="font-mono-score font-bold text-blue-700">${s.markahSediaAda ? s.markahSediaAda.total : '-'}</td>
+            <td class="font-bold">${s.markahSediaAda ? s.markahSediaAda.gred : '-'}</td>
+        </tr>
+    `).join('');
+}
+
+function refreshData() {
+    initLec(true);
+    showToast('Data disegarkan.');
+}
+
+/* --- ANALISIS GRED --- */
+function loadGradeSummary() {
+    const cls = document.getElementById('laporanClassFilter').value;
+    const data = sData.filter(s => (!cls || String(s.Kelas) === cls) && s.markahSediaAda);
+
+    if (data.length === 0) {
+        document.getElementById('gradeTotalGradedVal').innerText = '0';
+        document.getElementById('gradeMinVal').innerText = '--';
+        document.getElementById('gradeSDVal').innerText = '--';
+        document.getElementById('gradeRangeVal').innerText = '--';
+        document.getElementById('gradeSummaryBody').innerHTML = '<tr><td colspan="4" class="text-center p-4 text-slate-400">Tiada data.</td></tr>';
+        if (chartInstance) chartInstance.destroy();
+        return;
+    }
+
+    const marks = data.map(s => Number(s.markahSediaAda.total) || 0);
+    const n = marks.length;
+    const mean = marks.reduce((a, b) => a + b, 0) / n;
+    const variance = marks.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n;
+    const sd = Math.sqrt(variance);
+    const min = Math.min(...marks);
+    const max = Math.max(...marks);
+
+    document.getElementById('gradeTotalGradedVal').innerText = n;
+    document.getElementById('gradeMinVal').innerText = mean.toFixed(1);
+    document.getElementById('gradeSDVal').innerText = sd.toFixed(2);
+    document.getElementById('gradeRangeVal').innerText = `${min.toFixed(1)} - ${max.toFixed(1)}`;
+
+    const counts = {};
+    GRADE_BANDS.forEach(b => counts[b.gred] = 0);
+    marks.forEach(m => { counts[calcGred(m)] = (counts[calcGred(m)] || 0) + 1; });
+
+    document.getElementById('gradeSummaryBody').innerHTML = GRADE_BANDS.map(b => {
+        const cnt = counts[b.gred] || 0;
+        const pct = n > 0 ? ((cnt / n) * 100).toFixed(1) : '0.0';
+        return `<tr><td>${b.label}</td><td class="font-bold">${b.gred}</td><td class="font-mono-score">${cnt}</td><td class="font-mono-score">${pct}%</td></tr>`;
+    }).join('');
+
+    const labels = GRADE_BANDS.map(b => b.gred);
+    const values = GRADE_BANDS.map(b => counts[b.gred] || 0);
+
+    if (chartInstance) chartInstance.destroy();
+    const ctx = document.getElementById('gradeChart').getContext('2d');
+    chartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Bilangan Pelajar',
+                data: values,
+                backgroundColor: '#1e3a8a',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+}
+
+/* --- MODERASI --- */
+function loadModeration() {
+    const data = sData.filter(s => s.markahSediaAda).slice(0, 13);
+    if (data.length === 0) {
+        document.getElementById('moderationBody').innerHTML = '<tr><td colspan="7" class="text-center p-4 text-slate-400">Tiada data.</td></tr>';
+        return;
+    }
+    document.getElementById('moderationBody').innerHTML = data.map((s, i) => {
+        const m = Number(s.markahSediaAda.total) || 0;
+        const pct = ((m / 100) * 100).toFixed(1);
+        return `<tr>
+            <td>${i+1}</td>
+            <td>Sampel ${i+1}</td>
+            <td class="text-left">${esc(s.Nama_Pelajar)}</td>
+            <td>${esc(s.Kelas)}</td>
+            <td class="font-mono-score">${m.toFixed(1)}</td>
+            <td class="font-mono-score">${pct}%</td>
+            <td class="font-bold">${s.markahSediaAda.gred}</td>
+        </tr>`;
+    }).join('');
+}
+
+/* --- SIMULASI SP --- */
+function runSPSimulation() {
+    const targetSP = Number(document.getElementById('simTargetSP').value) || 5.5;
+    const maxDelta = Number(document.getElementById('simMaxDelta').value) || 3.0;
+    const mode = document.getElementById('simGradeMode').value;
+
+    const data = sData.filter(s => s.markahSediaAda).map(s => ({
+        s: s,
+        asal: Number(s.markahSediaAda.total) || 0,
+        gredAsal: s.markahSediaAda.gred
+    }));
+
+    if (data.length < 2) {
+        showToast('Perlu sekurang-kurangnya 2 pelajar bermarkah untuk simulasi.', 'warn');
+        return;
+    }
+
+    const marks = data.map(d => d.asal);
+    const mean = marks.reduce((a, b) => a + b, 0) / marks.length;
+    const varOrig = marks.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / marks.length;
+    const spOrig = Math.sqrt(varOrig);
+
+    const simulated = data.map(d => {
+        const dev = d.asal - mean;
+        let delta = (targetSP / (spOrig || 1)) * dev - dev;
+        if (delta > maxDelta) delta = maxDelta;
+        if (delta < -maxDelta) delta = -maxDelta;
+
+        let baru = Math.max(0, Math.min(100, d.asal + delta));
+        let gredBaru = calcGred(baru);
+
+        if (mode === 'strict') {
+            const band = GRADE_BANDS.find(b => b.gred === d.gredAsal);
+            if (band) {
+                baru = Math.max(band.min, Math.min(band.max, baru));
+                gredBaru = calcGred(baru);
+            }
+        }
+
+        return { ...d, baru: Math.round(baru * 10) / 10, gredBaru, delta: (baru - d.asal) };
+    });
+
+    const marksBaru = simulated.map(d => d.baru);
+    const meanBaru = marksBaru.reduce((a, b) => a + b, 0) / marksBaru.length;
+    const varBaru = marksBaru.reduce((a, b) => a + Math.pow(b - meanBaru, 2), 0) / marksBaru.length;
+    const spBaru = Math.sqrt(varBaru);
+    const gradeChanges = simulated.filter(d => d.gredAsal !== d.gredBaru).length;
+
+    document.getElementById('simStatsSummary').classList.remove('hidden');
+    document.getElementById('simSPBefore').innerText = spOrig.toFixed(2);
+    document.getElementById('simSPAfter').innerText = spBaru.toFixed(2);
+    document.getElementById('simGradeChangeCount').innerText = gradeChanges + ' Pelajar';
+
+    document.getElementById('simTableBody').innerHTML = simulated.map((d, i) => `
+        <tr>
+            <td>${i+1}</td>
+            <td class="text-left">${esc(d.s.Nama_Pelajar)}</td>
+            <td>${esc(d.s.Kelas)}</td>
+            <td class="font-mono-score">${d.asal.toFixed(1)}</td>
+            <td class="font-mono-score font-bold text-purple-800">${d.baru.toFixed(1)}</td>
+            <td class="font-mono-score text-xs ${d.delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${d.delta >= 0 ? '+' : ''}${d.delta.toFixed(1)}</td>
+            <td class="font-bold">${d.gredAsal}</td>
+            <td class="font-bold">${d.gredBaru}</td>
+            <td class="text-xs ${d.gredAsal !== d.gredBaru ? 'text-amber-700 font-bold' : 'text-slate-400'}">${d.gredAsal !== d.gredBaru ? 'BERUBAH' : 'kekal'}</td>
+        </tr>
+    `).join('');
+}
+
+/* --- PELAJAR: PENILAIAN RAKAN --- */
+async function loadPeerGroup() {
+    if (!currentUser) return;
+    try {
+        const r = await fetch(`${API}?action=getClassmates&noKP=${encodeURIComponent(currentUser.No_KP)}&kelas=${encodeURIComponent(currentUser.Kelas || '')}&kumpulan=${encodeURIComponent(currentUser.No_Kumpulan || '')}`);
+        const o = await r.json();
+        peerMates = o.data || [];
+        peerDone = new Set(o.done || []);
+
+        const pr = await fetch(`${API}?action=getPeerConfig`);
+        const po = await pr.json();
+        peerQuestions = po.questions || [];
+
+        renderPeerList();
+    } catch(e) {
+        showToast('Gagal memuat turun senarai rakan.', 'warn');
+    }
+}
+
+function renderPeerList() {
+    const c = document.getElementById('peerListContainer');
+    if (peerMates.length === 0) {
+        c.innerHTML = '<div class="text-center p-6 text-slate-400 text-xs">Tiada rakan sekumpulan.</div>';
+        return;
+    }
+    c.innerHTML = peerMates.map(m => {
+        const done = peerDone.has(m.No_KP);
+        let imgUrl = "https://ui-avatars.com/api/?name=" + encodeURIComponent(m.Nama_Pelajar);
+        if (m.Link_Gambar && m.Link_Gambar.trim()) imgUrl = m.Link_Gambar;
+        return `
+            <div class="academic-card p-4 mb-3 ${done ? 'border-l-4 border-emerald-500 bg-emerald-50/30' : ''}">
+                <div class="flex items-center gap-3 mb-2">
+                    <img src="${imgUrl}" class="w-12 h-14 object-cover rounded border">
+                    <div class="flex-1">
+                        <div class="font-bold text-sm">${esc(m.Nama_Pelajar)}</div>
+                        <div class="text-[10px] text-slate-500">Kump. ${esc(m.No_Kumpulan || '-')} • No. ${esc(m.No_Dalam_Kumpulan || '-')}</div>
+                    </div>
+                    ${done ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-1 rounded">✓ Selesai</span>' : ''}
+                </div>
+                ${done ? '' : `
+                    <div class="space-y-2 mt-3">
+                        ${peerQuestions.map(q => `
+                            <div class="flex justify-between items-center bg-yellow-50 p-2 rounded border border-yellow-200">
+                                <div class="text-xs flex-1"><span class="font-bold">${esc(q.title)}</span><br><span class="text-[10px] text-slate-500">${esc(q.label)}</span></div>
+                                <select id="peer_${m.No_KP}_${q.id}" class="text-xs border border-yellow-300 rounded p-1">
+                                    <option value="">-</option>
+                                    ${[1,2,3,4,5].map(n => `<option value="${n}">${n}</option>`).join('')}
+                                </select>
+                            </div>
+                        `).join('')}
+                        <textarea id="peer_note_${m.No_KP}" placeholder="Catatan (pilihan)" class="w-full text-xs p-2 border border-yellow-300 rounded" rows="2"></textarea>
+                        <button onclick="submitPeer('${m.No_KP}')" class="btn-primary w-full py-2 text-xs rounded">Hantar Penilaian</button>
+                    </div>
+                `}
+            </div>
+        `;
+    }).join('');
+}
+
+async function submitPeer(targetKP) {
+    const scores = {};
+    for (const q of peerQuestions) {
+        const el = document.getElementById(`peer_${targetKP}_${q.id}`);
+        if (!el || !el.value) return showToast('Sila isi semua kriteria.', 'warn');
+        scores[q.id] = Number(el.value);
+    }
+    const note = document.getElementById(`peer_note_${targetKP}`)?.value || '';
+
+    try {
+        const o = await postAPI({
+            action: 'submitPeerEval',
+            evaluatorKP: currentUser.No_KP,
+            evaluatorName: currentUser.Nama_Pelajar,
+            evaluatorKelas: currentUser.Kelas,
+            targetKP: targetKP,
+            targetName: peerMates.find(m => m.No_KP === targetKP)?.Nama_Pelajar || '',
+            targetKelas: currentUser.Kelas,
+            scores: scores,
+            note: note
+        });
+        if (o.status === 'success') {
+            showToast(o.message);
+            loadPeerGroup();
+        } else {
+            showToast(o.message, 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan.', 'warn');
+    }
+}
+
+async function saveKumpulan() {
+    const kumpulan = document.getElementById('selKumpulan').value;
+    const noKumpulan = document.getElementById('selNoKumpulan').value;
+    if (!kumpulan || !noKumpulan) return showToast('Sila pilih Kumpulan dan No.', 'warn');
+
+    const btn = document.getElementById('btnSaveKumpulan');
+    btn.disabled = true;
+
+    try {
+        const o = await postAPI({
+            action: 'updateStudentGroup',
+            noKP: currentUser.No_KP,
+            kelas: currentUser.Kelas,
+            kumpulan: kumpulan,
+            noKumpulan: noKumpulan
+        });
+        if (o.status === 'success') {
+            showToast(o.message);
+            currentUser.No_Kumpulan = kumpulan;
+            currentUser.No_Dalam_Kumpulan = noKumpulan;
+            loadPeerGroup();
+        } else {
+            showToast(o.message, 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan.', 'warn');
+    }
+    btn.disabled = false;
+}
+
+async function hUp() {
+    if (!pickedImg) return showToast('Sila pilih gambar dahulu.', 'warn');
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.innerText = 'Memuat naik...';
+
+    try {
+        const o = await postAPI({
+            action: 'uploadImage',
+            noKP: currentUser.No_KP,
+            imageData: pickedImg.dataUrl,
+            mimeType: pickedImg.mimeType
+        });
+        if (o.status === 'success') {
+            showToast(o.message);
+            const img = document.getElementById('sImg');
+            img.src = o.url + '?t=' + Date.now();
+            img.style.display = 'block';
+            document.getElementById('sPl').style.display = 'none';
+        } else {
+            showToast(o.message, 'warn');
+        }
+    } catch(e) {
+        showToast('Ralat sambungan.', 'warn');
+    }
+    btn.disabled = false;
+    btn.innerText = 'Muat Naik';
+}
+
+function pImg(input) {
+    if (!input.files || !input.files[0]) return;
+    const file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) return showToast('Saiz gambar maksimum 5MB.', 'warn');
+    const reader = new FileReader();
+    reader.onload = e => {
+        pickedImg = { dataUrl: e.target.result, mimeType: file.type };
+        const img = document.getElementById('sImg');
+        img.src = e.target.result;
+        img.style.display = 'block';
+        document.getElementById('sPl').style.display = 'none';
+        showToast('Gambar dipilih. Klik Muat Naik untuk simpan.');
+    };
+    reader.readAsDataURL(file);
+}
+
+/* --- MARKAH HP8 KUMPULAN (RUBRIK PENSYARAH) --- */
+const APP_VERSI_HTML = 'V1.1 (HP8 Kumpulan, 2026-12-15)';   // tukar bila fail ini berubah
+console.info('Portal PDPP versi HTML: ' + APP_VERSI_HTML);
+const PEER_HPP_KOD = 'HP8';
+function isPeerHpp(hpp) {
+    return String(hpp.kod || '').trim().toUpperCase() === PEER_HPP_KOD;
+}
+
+const HP8_RUBRIK_UI = [
+    { seksyen: 'A', nama: 'Perancangan dan organisasi', items: [
+        ['A1', 'Menyediakan perancangan program yang sistematik dan teratur', 2],
+        ['A2', 'Menyusun jadual aktiviti, perjalanan pertandingan dan masa dengan berkesan', 2],
+        ['A3', 'Mengurus peralatan, tempat dan kemudahan permainan tradisional dengan baik', 2],
+        ['A4', 'Menyelaras perjalanan program mengikut perancangan yang ditetapkan', 2] ] },
+    { seksyen: 'B', nama: 'Kepimpinan pasukan', items: [
+        ['B1', 'Memimpin dan memberikan arahan yang jelas kepada ahli', 2],
+        ['B2', 'Membimbing serta membantu ahli kumpulan melaksanakan tugasan', 2],
+        ['B3', 'Membuat keputusan yang tepat ketika menghadapi masalah penganjuran', 2],
+        ['B4', 'Mewujudkan kerjasama, komunikasi dan semangat berpasukan yang baik', 2] ] },
+    { seksyen: 'C', nama: 'Agihan tugas dan autonomi', items: [
+        ['C1', 'Mengagihkan tugas secara adil mengikut kebolehan dan kekuatan ahli', 2],
+        ['C2', 'Memastikan setiap ahli memahami peranan dan melaksanakan tugasan', 2],
+        ['C3', 'Menunjukkan inisiatif dan bekerja tanpa pemantauan berterusan', 2],
+        ['C4', 'Membantu ahli lain apabila diperlukan tanpa menunggu arahan', 1] ] },
+    { seksyen: 'D', nama: 'Tanggungjawab dan kebersihan', items: [
+        ['D1', 'Menjalankan tugas dengan penuh tanggungjawab', 2],
+        ['D2', 'Memastikan peralatan dan lokasi kerja bersih dan selamat', 1],
+        ['D3', 'Mewujudkan kemesraan, peserta gembira dan kolaboratif', 2],
+        ['D4', 'Menyelesaikan program, penyimpanan peralatan dan kebersihan kawasan', 2] ] }
+];
+
+let hp8Data = null;   // respons getGroupHp8
+let hp8Cur = null;    // kumpulan yang dipilih
+let hp8State = {};    // markah rubrik semasa: { A1: 2, ... }
+
 async function loadGroupHp8() {
-    // ... (bahagian atas tidak berubah) ...
+    const panel = document.getElementById('hp8Panel');
+    panel.innerHTML = '<div class="text-slate-400 text-xs"><i class="fas fa-spinner fa-spin"></i> Memuat...</div>';
+    try {
+        const r = await fetch(`${API}?action=getGroupHp8&email=${encodeURIComponent(curLec)}`);
+        const o = await r.json();
+        if (o.status !== 'success') throw new Error(o.message || 'Ralat pelayan');
+        hp8Data = o;
+        const sel = document.getElementById('hp8Kelas');
+        const prev = sel.value;
+        const kelasList = [...new Set(o.groups.map(g => g.kelas))];
         sel.innerHTML = kelasList.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
         if (prev && kelasList.includes(prev)) sel.value = prev;
         renderHp8Chips();
@@ -11,7 +1638,9 @@ async function loadGroupHp8() {
             hp8Cur = null;
             panel.innerHTML = 'Sila pilih kumpulan.';
         }
-    // ... (bahagian bawah tidak berubah) ...
+    } catch (e) {
+        panel.innerHTML = `<span class="text-rose-600 text-xs">Gagal memuat: ${esc(e.message || '')}</span>`;
+    }
 }
 
 function renderHp8Chips() {
@@ -24,5 +1653,157 @@ function renderHp8Chips() {
         document.getElementById('hp8Panel').innerHTML = 'Sila pilih kumpulan.';
     }
     const list = hp8Data.groups.filter(g => g.kelas === kelas);
-    // ... (selebihnya tidak berubah) ...
+    if (!list.length) {
+        wrap.innerHTML = '<span class="text-xs text-slate-400">Tiada kumpulan dalam senarai anda.</span>';
+        return;
+    }
+    wrap.innerHTML = list.map(g => {
+        const tag = g.saved ? `${g.saved.total}/${hp8Data.hppMax}` : 'Belum';
+        const active = (hp8Cur && hp8Cur.key === g.key) ? 'ring-2 ring-purple-600' : '';
+        return `<button onclick="selectHp8Group('${esc(g.key)}')" class="nav-btn ${active}">Kump. ${esc(g.kumpulan)} · ${tag}</button>`;
+    }).join('');
 }
+
+function selectHp8Group(key) {
+    hp8Cur = hp8Data.groups.find(g => g.key === key) || null;
+    if (!hp8Cur) return;
+    hp8State = Object.assign({}, hp8Cur.saved ? hp8Cur.saved.scores : {});
+    renderHp8Chips();
+    renderHp8Panel();
+}
+
+function renderHp8Panel() {
+    const panel = document.getElementById('hp8Panel');
+    const g = hp8Cur;
+    const peer = g.peer.evalCount > 0
+        ? `${g.peer.evalCount} penilaian · purata ${g.peer.avg.toFixed(2)}/5 (${g.peer.pct.toFixed(1)}%)`
+        : 'Belum ada penilaian rakan';
+    const members = g.members.map(m => esc(m.nama)).join(', ');
+    const savedInfo = g.saved
+        ? `Disimpan: ${g.saved.total}/${hp8Data.hppMax} · ${esc(g.saved.tarikh)}`
+        : 'Belum disimpan';
+
+    const sections = HP8_RUBRIK_UI.map(sec => `
+        <div class="academic-card p-3 mb-3 text-left">
+            <div class="flex justify-between font-bold text-sm mb-2 border-b pb-1">
+                <span>${sec.seksyen}. ${esc(sec.nama)}</span>
+                <span class="font-mono-score" id="hp8sec_${sec.seksyen}"></span>
+            </div>
+            ${sec.items.map(([id, teks, max]) => `
+                <div class="flex justify-between items-center gap-3 py-1.5 border-b border-slate-100">
+                    <div class="text-xs flex-1"><span class="font-bold">${id}</span> ${esc(teks)}</div>
+                    <div class="flex gap-1">
+                        ${Array.from({ length: max + 1 }, (_, v) => {
+                            const on = hp8State[id] === v;
+                            return `<button type="button" onclick="setHp8Score('${id}', ${v})" data-id="${id}" data-v="${v}"
+                                class="hp8-btn px-2.5 py-1 rounded border text-xs font-bold ${on ? 'bg-purple-700 text-white' : 'bg-white'}">${v}</button>`;
+                        }).join('')}
+                    </div>
+                </div>`).join('')}
+        </div>`).join('');
+
+    panel.innerHTML = `
+        <div class="text-left">
+            <div class="flex justify-between flex-wrap gap-2 mb-3">
+                <div>
+                    <div class="font-bold text-slate-800">Kumpulan ${esc(g.kumpulan)} · ${esc(g.kelas)}</div>
+                    <div class="text-xs text-slate-500">Ahli: ${members}</div>
+                    <div class="text-xs text-slate-500 mt-1">${savedInfo}</div>
+                </div>
+                <div class="text-xs bg-emerald-50 border border-emerald-200 rounded p-2">
+                    <b>Rujukan penilaian rakan</b> (tidak dikira): ${peer}
+                </div>
+            </div>
+            ${sections}
+            <div class="flex justify-between items-center bg-purple-50 p-3 rounded border border-purple-200">
+                <div>
+                    <span class="text-xs text-slate-500">Jumlah</span>
+                    <span id="hp8Total" class="font-mono-score font-bold text-xl text-purple-800">0</span>
+                    <span class="text-xs">/ ${hp8Data.hppMax}</span>
+                </div>
+                <button id="btnSaveHp8" onclick="saveGroupHp8Mark()" class="btn-primary px-4 py-2 rounded text-xs"><i class="fas fa-save me-1"></i> Simpan HP8 Kumpulan</button>
+            </div>
+        </div>`;
+    updateHp8Total();
+}
+
+function setHp8Score(id, v) {
+    hp8State[id] = v;
+    document.querySelectorAll(`.hp8-btn[data-id="${id}"]`).forEach(b => {
+        const on = Number(b.dataset.v) === v;
+        b.classList.toggle('bg-purple-700', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('bg-white', !on);
+    });
+    updateHp8Total();
+}
+
+function updateHp8Total() {
+    let total = 0;
+    HP8_RUBRIK_UI.forEach(sec => {
+        let s = 0, max = 0;
+        sec.items.forEach(([id, , m]) => {
+            max += m;
+            if (hp8State[id] !== undefined) s += hp8State[id];
+        });
+        const el = document.getElementById('hp8sec_' + sec.seksyen);
+        if (el) el.innerText = `${s} / ${max}`;
+        total += s;
+    });
+    const t = document.getElementById('hp8Total');
+    if (t) t.innerText = total;
+}
+
+async function saveGroupHp8Mark() {
+    if (!hp8Cur) return;
+    const all = HP8_RUBRIK_UI.flatMap(s => s.items);
+    const missing = all.filter(([id]) => hp8State[id] === undefined);
+    if (missing.length) return showToast(`Sila isi semua kriteria (${missing.length} lagi).`, 'warn');
+
+    const btn = document.getElementById('btnSaveHp8');
+    btn.disabled = true;
+    try {
+        const o = await postAPI({
+            action: 'saveGroupHp8',
+            email: curLec,
+            kelas: hp8Cur.kelas,
+            kumpulan: hp8Cur.kumpulan,
+            scores: hp8State
+        });
+        if (o.status === 'success') {
+            showToast(o.message);
+            const key = hp8Cur.key;
+            await initLec(true);
+            await loadGroupHp8();
+            selectHp8Group(key);
+        } else {
+            showToast(o.message || 'Simpan gagal.', 'warn');
+        }
+    } catch (e) {
+        showToast('Ralat sambungan semasa simpan.', 'warn');
+    }
+    btn.disabled = false;
+}
+
+/* --- SWITCH TABS --- */
+function showLecTab(tab) {
+    document.querySelectorAll('[id^="ltab-"]').forEach(el => el.style.display = 'none');
+    document.getElementById(`ltab-${tab}`).style.display = 'block';
+    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+    document.querySelector(`.nav-btn[onclick="showLecTab('${tab}')"]`)?.classList.add('active');
+    if (tab === 'summary') loadSummary();
+    if (tab === 'laporan') loadGradeSummary();
+    if (tab === 'moderasi') loadModeration();
+    if (tab === 'kumpulan') loadGroupHp8();
+}
+
+/* --- CETAK (SIMPLE) --- */
+function printIndividualReport() { showToast('Fungsi cetak dossier — sila tambah mengikut keperluan.', 'warn'); }
+function printClassRecord() { showToast('Fungsi cetak rekod kelas — sila tambah mengikut keperluan.', 'warn'); }
+function printBulkDossier() { showToast('Fungsi cetak pukal — sila tambah mengikut keperluan.', 'warn'); }
+
+/* INIT LOGIN DEFAULT */
+setLoginMode('student');
+</script>
+</body>
+</html>
